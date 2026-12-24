@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0b">
+<title>BC-250 Monitor</title>
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="painel.css">
+</head>
+<body>
+<header>
+  <h1>BC-250 Monitor</h1>
+  <p id="saude" role="status"><b>Conectando…</b></p>
+  <p id="topo-dir"><span id="ligada"></span><time id="hora"></time></p>
+</header>
+<main>
+  <section id="c-gpu" class="q">
+    <h2>GPU</h2>
+    <div class="par"><p class="hero"><span id="gpu-uso">–</span><small>%</small></p>
+      <dl id="gpu-dl"></dl></div>
+    <div class="medidor" id="gpu-med"><i></i></div>
+    <h2 class="sub">Processador <span id="cpu-res"></span></h2>
+    <div id="fios" role="img" aria-label="Uso de cada fio do processador"></div>
+  </section>
+
+  <section id="c-placa" class="q">
+    <div class="tit"><h2>Memórias</h2><p id="mem-res"></p></div>
+    <svg id="placa" viewBox="228 -4 482 432" role="img" aria-label="Temperatura das oito memórias na posição real, vista de trás da placa"></svg>
+    <ul class="legenda" id="leg-mem"><li><i class="k ok"></i>até 69 °C</li><li><i class="k av"></i>70 a 79 °C</li><li><i class="k cr"></i>80 °C ou mais</li></ul>
+  </section>
+
+  <section id="c-ar" class="q">
+    <div class="duplo">
+      <div><h2>Consumo do chip</h2><p class="num"><span id="watts">–</span><small>W</small></p><p class="nota" id="wh"></p></div>
+      <div><h2>Ventoinha</h2><p class="num"><span id="rpm">–</span><small>RPM</small></p><p class="nota" id="modo"></p></div>
+    </div>
+    <form id="vent" hidden>
+      <label for="pct">Rotação manual <output id="pct-txt" for="pct"></output></label>
+      <input type="range" id="pct" min="50" max="100" step="1" value="60">
+      <div class="botoes"><button id="aplicar" type="submit">Aplicar</button><button id="auto" type="button" class="leve">Voltar ao automático</button></div>
+      <p class="nota" id="vent-msg" role="status"></p>
+    </form>
+    <h2 class="sub">Temperaturas</h2>
+    <div id="temps"></div>
+  </section>
+
+  <div id="faixa">
+    <div role="group" aria-label="Período dos gráficos"><button data-p="600">10 min</button><button data-p="3600">1 hora</button><button data-p="86400">24 horas</button></div>
+    <button id="ver-tab">Ver em tabela</button>
+  </div>
+
+  <section class="q g" id="g-temp"></section>
+  <section class="q g" id="g-uso"></section>
+  <section class="q g" id="g-watts"></section>
+  <section class="q g" id="g-rede"></section>
+  <section class="q g" id="g-disco"></section>
+
+  <section id="c-serv" class="q"><h2>Serviços</h2><ul id="serv"></ul></section>
+  <section id="c-disco" class="q"><h2>Espaço em disco</h2><div id="discos"></div><h2 class="sub">Memória RAM</h2><div id="ram"></div></section>
+  <section id="c-proc" class="q"><h2>Programas</h2><table id="proc"><thead><tr><th>Nome<th>CPU<th>RAM</tr></thead><tbody></tbody></table></section>
+  <section id="c-ia" class="q"><h2>Servidor de IA</h2><div id="ia"></div><h2 class="sub">Rede</h2><dl id="rede-dl"></dl><h2 class="sub" id="partidas-t">Últimas partidas</h2><ul id="partidas"></ul></section>
+</main>
+<div id="dica" hidden></div>
+<dialog id="tab"><div class="tit"><h2>Histórico em tabela</h2><button id="fecha">Fechar</button></div><div class="rola"><table></table></div></dialog>
+<script src="painel.js"></script>
+</body>
+</html>

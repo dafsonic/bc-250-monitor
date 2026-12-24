@@ -1,0 +1,4 @@
+ventoinha/fonte/
+*.ko
+memorias/leitor/
+__pycache__/

@@ -1,0 +1,35 @@
+[Unit]
+Description=BC-250: painel web (rede de casa; de fora, pelo tailscale serve)
+After=network.target cyan-skillfish-governor-smu.service bc250-memorias.service bc250-ventoinha.service
+
+[Service]
+User=bc250-painel
+Group=bc250-painel
+SupplementaryGroups=systemd-journal
+EnvironmentFile=-/etc/bc250-painel.conf
+Environment=PYTHONUNBUFFERED=1 PAINEL_WEB=/usr/local/lib/bc250-painel/web
+ExecStart=/usr/bin/python3 -B /usr/local/lib/bc250-painel/servidor/painel.py
+StateDirectory=bc250-painel
+Restart=on-failure
+RestartSec=5
+MemoryMax=200M
+Nice=5
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

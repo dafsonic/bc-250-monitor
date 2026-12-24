@@ -1,0 +1,30 @@
+[Unit]
+Description=BC-250: painel em tela cheia no monitor (cage + Qt WebEngine, desenhado pela CPU para deixar a GPU livre)
+Wants=bc250-painel.service
+After=bc250-painel.service bc250-nucleos.service systemd-user-sessions.service getty@tty1.service
+Conflicts=getty@tty1.service
+ConditionPathExists=/dev/tty1
+
+[Service]
+User=bc250-tela
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+Environment=WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software QT_LOGGING_RULES=*.debug=false XKB_DEFAULT_LAYOUT=br
+Environment="QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu --renderer-process-limit=1 --disable-extensions --disable-background-networking --js-flags=--max-old-space-size=96"
+ExecStartPre=/bin/bash -c 'for i in {1..30}; do (exec 3<>/dev/tcp/127.0.0.1/8090) 2>/dev/null && exit 0; sleep 1; done; exit 1'
+ExecStart=/usr/bin/cage -s -- /usr/lib/qt6/bin/qml /usr/local/lib/bc250-painel/tela/tela.qml
+Restart=always
+RestartSec=15
+# se faltar memoria para a IA, a tela e a primeira a fechar
+OOMScoreAdjust=1000
+
+[Install]
+WantedBy=multi-user.target

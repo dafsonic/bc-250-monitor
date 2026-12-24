@@ -1,0 +1,237 @@
+'use strict';
+{
+const $ = s => document.querySelector(s), TELA = new URLSearchParams(location.search).has('tela');
+if (TELA) document.documentElement.classList.add('tela');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const n = (v, c = 0) => v == null ? '–' : v.toLocaleString('pt-BR', {minimumFractionDigits: c, maximumFractionDigits: c});
+const byt = v => { if (v == null) return '–'; let i = 0; const u = ['B', 'kB', 'MB', 'GB', 'TB']; while (v >= 1000 && i < 4) { v /= 1000; i++; } return n(v, i > 1 && v < 100 ? 1 : 0) + ' ' + u[i]; };
+const gib = v => v == null ? '–' : n(v / 2 ** 30, 1) + ' GiB';
+const dur = s => { if (s == null) return ''; const d = s / 86400 | 0, h = s / 3600 % 24 | 0, m = s / 60 % 60 | 0; return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : m ? `${m} min` : `${s | 0} s`; };
+const hora = (t, seg) => new Date(t * 1000).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit', ...(seg && {second: '2-digit'})});
+const IC = {
+  ok: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="var(--ok)"/><path d="m4.4 8.3 2.4 2.4 4.8-5" fill="none" stroke="#0b0b0b" stroke-width="1.8"/></svg>',
+  av: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .8 15.8 15H.2z" fill="var(--av)"/><path d="M8 5.6v4.6m0 1.4v1.6" stroke="#0b0b0b" stroke-width="1.7"/></svg>',
+  cr: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.7 0h6.6L16 4.7v6.6L11.3 16H4.7L0 11.3V4.7z" fill="var(--cr)"/><path d="m5 5 6 6m0-6-6 6" stroke="#fff" stroke-width="1.8"/></svg>',
+  off: '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.8" fill="none" stroke="var(--t2)" stroke-width="1.6"/></svg>'};
+const nivel = (v, av, cr) => v == null ? 'off' : v >= cr ? 'cr' : v >= av ? 'av' : 'ok';
+const VAR = {ok: 'var(--ok)', av: 'var(--av)', cr: 'var(--cr)', off: 'var(--eixo)'};
+
+/* ---------- saude geral: a frase do topo ---------- */
+function problemas(d) {
+  const p = [], add = (k, t) => p.push([k, t]), g = d.gpu, m = d.mem;
+  const temp = (nome, v, av, cr) => { const k = nivel(v, av, cr); if (k == 'av' || k == 'cr') add(k, `${nome} a ${n(v)} °C`); };
+  temp('GPU', g.temp, 75, 85); temp('Processador', d.cpu.temp, 80, 90); temp(`Memória ${m.quente}`, m.max, 80, 88); temp('NVMe', d.nvme_c, 65, 75);
+  if (!m.ok) add('av', `Memórias sem leitura (${m.motivo})`);
+  if (!d.fan.rpm.length) add('cr', 'Ventoinha parada'); else if (d.fan.rpm[0] < 1000) add('cr', `Ventoinha a ${n(d.fan.rpm[0])} RPM`);
+  if (d.vent?.protecao) add('av', 'Ventoinha no máximo por proteção');
+  if (g.nucleos != null && g.nucleos < 40) add('av', `GPU com ${g.nucleos} de 40 núcleos`);
+  if (d.kernel?.n) add('cr', `${d.kernel.n} ${d.kernel.n > 1 ? 'erros' : 'erro'} no kernel: ${d.kernel.ultimo}`);
+  (d.falhas || []).forEach(f => add('cr', `Serviço ${f} falhou`));
+  if (d.ram.livre < 4e8) add('av', `Só ${byt(d.ram.livre)} de RAM livre`);
+  (d.discos || []).forEach(x => x.partes.forEach(q => { if (q.usado && q.usado / q.tam > .9) add('av', `${x.modelo} quase cheio`); }));
+  return p.sort((a, b) => (b[0] == 'cr') - (a[0] == 'cr'));
+}
+
+/* ---------- placa: posicoes reais do desenho da placa, vista de tras ---------- */
+const POS = {U27: [5324, 1955], U29: [6295, 1344], U31: [7267, 1344], U33: [8238, 1955], U43: [8238, 4356], U41: [7267, 4966], U39: [6295, 4966], U37: [5324, 4356]};
+const X = x => (11994 - x) * .09, Y = y => (5511 - y) * .09;
+function placa(d) {
+  const m = d.mem, g = d.gpu, cx = X(6781), cy = Y(3155);
+  let o = `<rect x="-200" y="6" width="1500" height="484" rx="6" fill="var(--q2)"/>`;
+  m.nomes.forEach(k => { const x = X(POS[k][0]), y = Y(POS[k][1]); o += `<path d="M${x} ${y}L${cx + (x - cx) * .5} ${cy + (y - cy) * .4}" stroke="var(--eixo)" stroke-width="9" stroke-linecap="round"/>`; });
+  o += `<rect x="${cx - 88}" y="${cy - 72}" width="176" height="144" rx="8" fill="#111" stroke="var(--eixo)"/>`;
+  for (let i = 0; i < 40; i++) {
+    const lig = i < (g.nucleos ?? 40), x = cx - 77 + (i % 10) * 15.6, y = cy - 60 + (i / 10 | 0) * 15.6;
+    o += `<rect x="${x}" y="${y}" width="13.6" height="13.6" rx="3" fill="${lig ? 'var(--s1)' : 'none'}" stroke="${lig ? 'none' : 'var(--eixo)'}" opacity="${lig ? .3 + .7 * (g.uso || 0) / 100 : 1}"/>`;
+  }
+  o += `<text x="${cx}" y="${cy + 36}" font-size="30">${n(g.temp)}°</text><text class="m" x="${cx}" y="${cy + 58}" font-size="14">${g.nucleos ? g.nucleos + ' núcleos da GPU' : 'GPU'}</text>`;
+  m.nomes.forEach((k, i) => {
+    const x = X(POS[k][0]), y = Y(POS[k][1]) + (POS[k][1] > 4900 ? 3 : 0), v = m.chips?.[i], c = VAR[nivel(v, 70, 80)];
+    o += `<g><title>${k}: ${v == null ? 'sem leitura' : v + ' °C'}</title><rect x="${x - 40}" y="${y - 40}" width="80" height="80" rx="7" fill="${v == null ? 'var(--q)' : `color-mix(in srgb,${c} 34%,#111)`}" stroke="${c}" stroke-width="2.5"/>`
+      + `<text x="${x}" y="${y + 11}" font-size="34">${v == null ? '–' : v + '°'}</text><text class="m" x="${x}" y="${y + 31}" font-size="14" style="fill:var(--t)">${k}</text></g>`;
+  });
+  $('#placa').innerHTML = o;
+  $('#mem-res').textContent = m.ok ? `Mais quente ${m.quente}, ${m.max} °C. Média ${n(m.media)} °C.` : `Sem leitura: ${m.motivo}`;
+}
+
+/* ---------- blocos ---------- */
+const dl = p => p.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
+const barra = (pct, c) => `<div class="medidor" style="--c:${c}"><i style="width:${Math.min(100, Math.max(0, pct))}%"></i></div>`;
+function blocos(d) {
+  const g = d.gpu, c = d.cpu, p = problemas(d);
+  $('#saude').innerHTML = p.length ? p.slice(0, TELA ? 4 : 6).map(([k, t]) => `<span class="p">${IC[k]}<b>${esc(t)}</b></span>`).join('') : `${IC.ok}<b>Tudo certo.</b> Temperaturas, serviços e kernel sem problemas.`;
+  $('#ligada').textContent = 'ligada há ' + dur(d.ligada);
+  $('#gpu-uso').textContent = n(g.uso);
+  $('#gpu-med').firstElementChild.style.width = (g.uso || 0) + '%';
+  $('#gpu-dl').innerHTML = dl([['Relógio', `${n(g.mhz)} MHz`], ['Temperatura', `${n(g.temp)} °C`], ['Tensão', `${n(g.mv)} mV`], ['Memória da GPU', byt((g.gtt || 0) + (g.vram || 0))]]);
+  $('#cpu-res').textContent = `${n(c.uso)}% em uso, ${n(Math.max(...c.mhz, 0) / 1000, 1)} GHz, ${n(c.temp)} °C`;
+  $('#fios').innerHTML = Array.from({length: c.fios.length / 2}, (_, i) => {
+    const a = c.fios[2 * i], b = c.fios[2 * i + 1];   // fios irmaos: 0 e 1, 2 e 3...
+    return `<div title="Núcleo ${i + 1}: ${n(a)}% e ${n(b)}%"><span><b><i style="height:${a}%"></i></b><b><i style="height:${b}%"></i></b></span>${c.nucleos_c?.[i] != null ? n(c.nucleos_c[i]) + '°' : i + 1}</div>`;
+  }).join('');
+  $('#watts').textContent = n(d.watts);
+  $('#wh').textContent = d.wh >= 1000 ? `${n(d.wh / 1000, 2)} kWh desde que ligou` : `${n(d.wh)} Wh desde que ligou`;
+  $('#rpm').textContent = d.fan.rpm.length ? n(d.fan.rpm[0]) : '0';
+  vent(d);
+  const T = [['GPU', g.temp, 75, 85], ['Processador', c.temp, 80, 90], ['Memória pior', d.mem.max, 80, 88], ['NVMe', d.nvme_c, 65, 75], ...(d.placa || []).map(x => [x.nome, x.c, 75, 90])];
+  $('#temps').innerHTML = T.map(([a, v, av, cr]) => `<div class="tt" title="Limite ${cr} °C"><span>${esc(a)}</span>${barra(v == null ? 0 : v / cr * 100, VAR[nivel(v, av, cr)])}<b>${v == null ? '–' : n(v) + ' °C'}</b></div>`).join('');
+
+  const nome = {ok: 'ativo', parado: 'desligado', falha: 'falhou', mudando: 'mudando…', ausente: 'não instalado'}, ic = {ok: 'ok', falha: 'cr', mudando: 'av'};
+  if (d.servicos) $('#serv').innerHTML = d.servicos.map(s => `<li title="${esc(s.id)}${s.nota ? ': ' + esc(s.nota) : ''}"><span>${IC[ic[s.estado] || 'off']}${esc(s.nome)}</span><span>${nome[s.estado]}${s.mem ? ', ' + byt(s.mem) : ''}</span></li>`).join('');
+  if (d.discos) $('#discos').innerHTML = d.discos.map(x => {
+    const u = x.partes.filter(q => q.usado != null && q.ponto != '/boot'), nm = esc(x.modelo) + (x.usb ? ' (USB)' : '');
+    return u.length ? u.map(q => `<div class="dsk"><p><span>${nm}</span><span>${byt(q.livre)} livres</span></p>${barra(q.usado / q.tam * 100, q.usado / q.tam > .9 ? VAR.av : 'var(--s1)')}<p class="nota"><span>${byt(q.usado)} de ${byt(q.tam)}</span><span>${x.temp != null ? n(x.temp) + ' °C' : ''}</span></p></div>`).join('')
+      : `<div class="dsk"><p><span>${nm}</span><span>${byt(x.tam)}, não montado</span></p></div>`;
+  }).join('');
+  const r = d.ram, us = r.total - r.livre;
+  $('#ram').innerHTML = `<div class="dsk"><p><span>${gib(us)} em uso</span><span>${gib(r.livre)} livres</span></p>${barra(us / r.total * 100, r.livre < 4e8 ? VAR.av : 'var(--s1)')}<p class="nota"><span>de ${gib(r.total)}</span><span>swap ${byt(r.swap)}</span></p></div>`;
+  $('#proc tbody').innerHTML = d.topo.slice(0, TELA ? 6 : 7).map(x => `<tr><td>${esc(x.nome)}${x.n > 1 ? ` <span class="nota">×${x.n}</span>` : ''}<td>${n(x.cpu)}%<td>${byt(x.mem)}</tr>`).join('');
+  const ia = d.ia || {};
+  $('#ia').innerHTML = !ia.ligado ? `<p class="nota">${IC.off}Desligado</p>` : ia.metricas
+    ? `<p class="num">${n(ia.ger_s, 1)}<small>tokens/s na última resposta</small></p><p class="nota">${ia.ativos ? 'Respondendo agora.' : 'Esperando pedido.'} ${n(ia.gerados)} tokens desde que ligou.</p>`
+    : `<p>${IC.ok}Respondendo</p>`;
+  const w = Object.entries(d.rede).filter(([k, v]) => v.rx + v.tx > 0), tot = w.filter(([k]) => !k.startsWith('tail'));
+  $('#rede-dl').innerHTML = dl([['Sinal do Wi-Fi', d.wifi != null ? `${d.wifi} dBm, ${d.wifi > -60 ? 'ótimo' : d.wifi > -70 ? 'bom' : 'fraco'}` : 'sem Wi-Fi'],
+    ['Desde que ligou', tot.map(([k, v]) => `${byt(v.rx)} ↓ ${byt(v.tx)} ↑`).join(' ') || '–'],
+    ['Tailscale', d.ts?.estado == 'Running' ? `${d.ts.online} de ${d.ts.total} aparelhos` : 'desconectado']]);
+  if (d.partidas) $('#partidas-t').hidden = !d.partidas.length;
+  if (d.partidas) $('#partidas').innerHTML = d.partidas.slice(0, TELA ? 2 : 4).map(x => `<li title="${esc(x.texto)}"><span>${esc(x.quando.slice(8, 10) + '/' + x.quando.slice(5, 7) + ' ' + x.quando.slice(11, 16))}</span><span>${IC[x.ok ? (x.nucleos == 40 ? 'ok' : 'av') : 'av']}${x.ok ? x.nucleos + ' núcleos' : 'tentativa reprovada'}</span></li>`).join('') || '<li class="nota">Sem registro</li>';
+}
+
+/* ---------- ventoinha ---------- */
+let mexendo = false, aplicando = false;
+const est = p => Math.round((1650 + (p - 50) * 28) / 50) * 50;
+const mostraPct = () => { $('#pct-txt').textContent = `${$('#pct').value}%, cerca de ${n(est(+$('#pct').value))} RPM`; };
+function vent(d) {
+  const v = d.vent || {};
+  $('#modo').textContent = !v.disponivel ? 'Automático da placa' : v.protecao ? 'No máximo: esquentou' : v.pct != null ? `Manual, ${v.pct}%` : 'Automático da placa';
+  if (TELA) return;
+  $('#vent').hidden = false;
+  const pode = d.controle && v.disponivel;
+  for (const e of ['#pct', '#aplicar']) $(e).disabled = !pode || aplicando;
+  $('#auto').disabled = !pode || aplicando || v.pct == null;
+  if (!mexendo && !aplicando && v.pct != null) $('#pct').value = v.pct;
+  mostraPct();
+  if (!aplicando) $('#vent-msg').textContent = !d.controle ? 'Este aparelho só pode olhar.' : !v.disponivel ? `Indisponível: ${v.motivo || 'sem resposta'}.` : v.erro || '';
+}
+async function manda(pct) {
+  aplicando = true; $('#vent-msg').textContent = pct == null ? 'Voltando ao automático…' : `Aplicando ${pct}%…`; $('#aplicar').disabled = $('#auto').disabled = true;
+  try {
+    const r = await fetch('/api/ventoinha', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Painel': '1'}, body: JSON.stringify({pct})}), j = await r.json();
+    if (ult) ult.vent = {...j};
+    if (!r.ok) ult.vent = {...ult.vent, ...j, erro: j.erro || j.motivo || 'Não deu certo.'};
+  } catch { if (ult) ult.vent = {...ult.vent, erro: 'Sem resposta da placa. Tente de novo.'}; }
+  aplicando = mexendo = false; if (ult) vent(ult);
+}
+$('#pct').addEventListener('input', () => { mexendo = true; mostraPct(); });
+$('#vent').addEventListener('submit', e => { e.preventDefault(); manda(+$('#pct').value); });
+$('#auto').addEventListener('click', () => manda(null));
+
+/* ---------- graficos ---------- */
+let curto = [], longo = [], ult = null, per = TELA ? 3600 : 600, foco = null;
+try { per = TELA ? per : +localStorage.per || per; } catch {}
+const G = [
+  {id: 'g-temp', t: 'Temperaturas', f: v => n(v) + ' °C', eixo: v => n(v) + '°', min: 20, s: [[1, 'GPU', 1], [3, 'Memória pior', 2], [2, 'Processador', 3], [4, 'NVMe', 4]]},
+  {id: 'g-uso', t: 'Processamento', f: v => n(v) + '%', max: 100, s: [[7, 'GPU', 1], [9, 'RAM', 2], [8, 'Processador', 3]]},
+  {id: 'g-watts', t: 'Consumo do chip', f: v => n(v) + ' W', s: [[6, 'Consumo', 1]], area: 1},
+  {id: 'g-rede', t: 'Rede', f: v => byt(v) + '/s', b: 1, s: [[11, 'Baixando', 1], [12, 'Enviando', 2]]},
+  {id: 'g-disco', t: 'Discos', f: v => byt(v) + '/s', b: 1, s: [[13, 'Lendo', 1], [14, 'Gravando', 2]]}];
+for (const g of G) {
+  $('#' + g.id).innerHTML = `<h2>${g.t}</h2><ul class="legenda"></ul><svg role="img" aria-label="${g.t} ao longo do tempo"></svg>`;
+  g.svg = $(`#${g.id} svg`); g.leg = $(`#${g.id} .legenda`);
+}
+function dados() {
+  const fim = ult?.t || Date.now() / 1000, ini = fim - per, longa = per > 3600;
+  let d = longa ? longo.concat(curto.filter(x => !longo.length || x[0] > longo.at(-1)[0] + 30)) : curto;
+  d = d.filter(x => x[0] >= ini);
+  const passo = Math.max(longa ? 120 : 2, per / 360), r = [];
+  let bal = [], k = null;
+  const fecha = () => { if (bal.length) r.push([bal.at(-1)[0], ...Array.from({length: 14}, (_, i) => { const v = bal.map(x => x[i + 1]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b) / v.length : null; })]); bal = []; };
+  for (const x of d) { const q = Math.floor(x[0] / passo); if (q !== k) { fecha(); k = q; } bal.push(x); }
+  fecha();
+  return {d: r, ini, fim, passo: Math.max(passo, longa ? 60 : 2)};
+}
+function escala(mx, b) {
+  if (b) { mx = Math.max(mx, 1e4); const e = 1000 ** Math.floor(Math.log10(mx) / 3), v = mx / e, t = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(x => x >= v) * e; return [t, t / 2]; }
+  const p = [5, 10, 20, 25, 50].find(x => mx / x <= 4) || 100; return [Math.ceil(mx / p) * p, p];
+}
+let D = {d: []};
+function desenha() {
+  D = dados();
+  for (const g of G) {
+    const w = g.svg.clientWidth, h = g.svg.clientHeight; if (!w || !h) continue;
+    const E = g.b ? 66 : 42, B = 20, W = w - E - 8, H = h - B - 8, mn = g.min || 0;
+    const mx0 = Math.max(mn + 10, ...g.s.flatMap(s => D.d.map(x => x[s[0]] ?? 0)));
+    const [mx, st] = g.max ? [g.max, 50] : escala(mx0 * 1.02, g.b);
+    g.px = t => E + (t - D.ini) / per * W; const py = v => 8 + H - (Math.max(v, mn) - mn) / (mx - mn) * H;
+    let o = '';
+    for (let v = g.min ? Math.ceil(mn / st) * st : 0; v <= mx + 1e-9; v += st) o += `<path d="M${E} ${py(v)}H${w - 8}" stroke="var(--${v == mn ? 'eixo' : 'linha'})"/><text x="${E - 7}" y="${py(v) + 4}" text-anchor="end">${v == 0 && g.b ? '0' : (g.eixo || g.f)(v)}</text>`;
+    [0, .5, 1].forEach(f => { o += `<text x="${E + W * f}" y="${h - 4}" text-anchor="${f ? f == 1 ? 'end' : 'middle' : 'start'}">${hora(D.ini + per * f)}</text>`; });
+    for (const [i, , c] of g.s) {
+      let p = '', ant = null, x0 = null, x1;
+      const fechaArea = () => { if (g.area && x0 != null) o += `<path d="${p}L${x1} ${py(mn)}L${x0} ${py(mn)}Z" fill="var(--s${c})" opacity=".12"/>`; };
+      for (const x of D.d) {
+        if (x[i] == null) { ant = null; continue; }
+        const a = g.px(x[0]).toFixed(1), b = py(Math.min(x[i], mx)).toFixed(1), novo = ant == null || x[0] - ant > D.passo * 3.5;
+        if (novo && !g.area) p += `M${a} ${b}`; else if (novo) { fechaArea(); g.p0 = (g.p0 || '') + p; p = `M${a} ${b}`; x0 = a; } else p += `L${a} ${b}`;
+        ant = x[0]; x1 = a;
+      }
+      fechaArea(); o += `<path d="${(g.p0 || '') + p}" fill="none" stroke="var(--s${c})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`; g.p0 = '';
+    }
+    if (foco != null && D.d[foco]) { const x = g.px(D.d[foco][0]); o += `<path d="M${x} 8V${8 + H}" stroke="var(--t2)"/>` + g.s.map(([i, , c]) => D.d[foco][i] == null ? '' : `<circle cx="${x}" cy="${py(Math.min(D.d[foco][i], mx))}" r="4.5" fill="var(--s${c})" stroke="var(--q)" stroke-width="2"/>`).join(''); }
+    g.svg.innerHTML = o;
+    g.leg.innerHTML = g.s.map(([i, nm, c]) => `<li>${g.s.length > 1 ? `<i class="k" style="--c:var(--s${c})"></i>${nm}` : 'Agora'}<b>${ult?.linha[i] == null ? '–' : g.f(ult.linha[i])}</b></li>`).join('');
+  }
+}
+for (const g of G) {
+  const some = () => { foco = null; $('#dica').hidden = true; desenha(); };
+  g.svg.addEventListener('pointermove', e => {
+    if (!D.d.length || !g.px) return;
+    const x = e.clientX - g.svg.getBoundingClientRect().left;
+    foco = D.d.reduce((m, r, i) => Math.abs(g.px(r[0]) - x) < Math.abs(g.px(D.d[m][0]) - x) ? i : m, 0);
+    const r = D.d[foco], t = $('#dica'); desenha();
+    t.innerHTML = `<div>${hora(r[0], per < 7200)}</div>` + g.s.map(([i, nm, c]) => `<div><i class="k" style="--c:var(--s${c})"></i>${nm}<b>${r[i] == null ? '–' : g.f(r[i])}</b></div>`).join('');
+    t.hidden = false;
+    t.style.left = Math.min(innerWidth - t.offsetWidth - 8, Math.max(8, e.clientX + 14)) + 'px'; t.style.top = Math.max(8, e.clientY - t.offsetHeight - 14) + 'px';
+  });
+  g.svg.addEventListener('pointerleave', some); g.svg.addEventListener('pointercancel', some);
+}
+function periodo(p) { per = p; try { localStorage.per = p; } catch {} document.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.p == per)); foco = null; desenha(); }
+document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => periodo(+b.dataset.p)));
+$('#ver-tab').addEventListener('click', () => {
+  const cols = G.flatMap(g => g.s.map(s => [s[0], (g.s.length > 1 ? s[1] : g.t) + (g.id == 'g-uso' ? ' (uso)' : g.id == 'g-temp' ? ' (temp.)' : ''), g.f])), salto = Math.ceil(D.d.length / 120);
+  $('#tab table').innerHTML = `<thead><tr><th>Hora${cols.map(c => `<th>${c[1]}`).join('')}</tr></thead><tbody>` + D.d.filter((_, i) => (D.d.length - 1 - i) % salto == 0).reverse().map(r => `<tr><td>${hora(r[0], 1)}${cols.map(c => `<td>${r[c[0]] == null ? '–' : c[2](r[c[0]])}`).join('')}</tr>`).join('') + '</tbody>';
+  $('#tab').showModal();
+});
+$('#fecha').addEventListener('click', () => $('#tab').close());
+new ResizeObserver(desenha).observe($('main'));
+
+/* ---------- dados ao vivo ---------- */
+let visto = 0;
+function chegou(d) {
+  if (!d.gpu) return;
+  ult = d; visto = Date.now(); document.body.classList.remove('velho');
+  if (!curto.length || d.linha[0] > curto.at(-1)[0]) { curto.push(d.linha); if (curto.length > 1800) curto.shift(); }
+  if (document.hidden) return;
+  placa(d); blocos(d); if (foco == null) desenha();
+}
+async function historico() {
+  try {
+    const [a, b] = await Promise.all(['curto', 'longo'].map(q => fetch('/api/historico?' + q).then(r => r.json())));
+    curto = a.linhas; longo = b.linhas; desenha();
+  } catch {}
+}
+let fonte;
+function liga() {
+  fonte?.close(); historico();
+  fonte = new EventSource('/api/fluxo');
+  fonte.onmessage = e => chegou(JSON.parse(e.data));
+}
+setInterval(() => {
+  $('#hora').textContent = new Date().toLocaleTimeString('pt-BR', TELA ? {hour: '2-digit', minute: '2-digit'} : {});
+  if (Date.now() - visto > 10000 && visto) { document.body.classList.add('velho'); $('#saude').innerHTML = `${IC.cr}<b>Sem contato com a placa</b> desde ${hora(visto / 1000, 1)}. Tentando de novo…`; if ((Date.now() - visto) % 12000 < 1000 && fonte.readyState == 2) liga(); }
+}, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) liga(); });
+setInterval(historico, 3600e3);
+periodo(per); liga();
+}

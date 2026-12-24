@@ -1,0 +1,26 @@
+[Unit]
+Description=BC-250: temperatura das 8 memorias GDDR6 (le pelo SMU, a cada 5 s)
+Wants=dev-cyan_skillfish_gpu.device
+After=dev-cyan_skillfish_gpu.device systemd-modules-load.service
+Before=cyan-skillfish-governor-smu.service
+ConditionPathExists=!/sys/module/bc250_memory
+
+[Service]
+Type=simple
+Environment=PYTHONUNBUFFERED=1
+RuntimeDirectory=bc250-memory
+RuntimeDirectoryPreserve=yes
+ExecStartPre=/usr/local/lib/bc250-painel/memorias/espera.sh antes
+ExecStart=/usr/bin/python3 -B /usr/local/lib/bc250-painel/memorias/leitor/collector.py --interval 5
+ExecStartPost=/usr/local/lib/bc250-painel/memorias/espera.sh pronto
+ExecStopPost=/usr/local/lib/bc250-painel/memorias/espera.sh depois
+# nunca repetir sozinho: uma leitura interrompida exige reiniciar a placa
+Restart=no
+TimeoutStopSec=50
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target
