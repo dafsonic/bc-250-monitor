@@ -1,0 +1,15 @@
+[Unit]
+Description=BC-250 Monitor: atualizador (so age com pedido no painel ou com a atualizacao automatica ligada)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/bc250-painel/atualizar/atualizar.sh
+RuntimeDirectory=bc250-atualizar
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+StateDirectory=bc250-atualizar
+TimeoutStartSec=600
+# falha de atualizacao aparece no painel, com o motivo; nao e um servico quebrado
+SuccessExitStatus=1

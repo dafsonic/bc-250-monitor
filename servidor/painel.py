@@ -26,6 +26,7 @@ PASSO = 2.0
 WEB = Path(os.environ.get('PAINEL_WEB', Path(__file__).resolve().parent.parent / 'web'))
 ESTADO = Path(os.environ.get('STATE_DIRECTORY', '/tmp')) / 'historico.json'
 VENT = '/run/bc250-ventoinha/ctl'
+ATUALIZADOR = '/run/bc250-atualizar/estado.json'
 MEMORIAS = '/run/bc250-memory/telemetry'
 IA = os.environ.get('PAINEL_IA', 'http://127.0.0.1:8080')
 # Quem pode mexer na ventoinha pelo Tailscale: contas separadas por virgula. Vazio = qualquer pessoa da sua rede Tailscale.
@@ -55,6 +56,18 @@ def ler(caminho, padrao=None):
             return f.read().strip()
     except (OSError, UnicodeDecodeError):
         return padrao
+
+
+VERSAO = ler(Path(__file__).resolve().parent.parent / 'VERSION', '?')
+
+
+def atualizacao():
+    try:
+        d = json.loads(ler(ATUALIZADOR) or '{}')
+    except ValueError:
+        d = {}
+    return {**d, 'auto': ler(ESTADO.with_name('auto')) == 'sim', 'pedido': ESTADO.with_name('pedido').exists(),
+            'instalado': os.path.exists('/etc/systemd/system/bc250-atualizar.path')}
 
 
 def num(caminho, div=1, casas=1):
@@ -405,6 +418,7 @@ class Coletor:
                     'fan': {'rpm': fans, 'pwm': pw[1] if len(pw) > 1 else None},
                     'watts': watts, 'wh': round(self.wh, 1), 'rede': rede, 'wifi': int(wifi[1]) if wifi else None, 'disco': disco, 'topo': topo,
                     **{k: v for k, v in self.lento.items()},
+                    'versao': VERSAO, 'atualizacao': atualizacao(),
                 }
                 if agora.get('ia'):
                     agora['ia'] = {k: v for k, v in agora['ia'].items() if k[0] != '_'}
@@ -541,11 +555,23 @@ class Pagina(BaseHTTPRequestHandler):
         finally:
             VISTAS.release()
 
+    def atualizar(self, d):
+        # O painel nao tem privilegio: so deixa um bilhete, e o servico bc250-atualizar (root) decide e confere a assinatura.
+        nome, texto = {'verificar': ('pedido', 'verificar'), 'instalar': ('pedido', 'instalar'),
+                       'ligar': ('auto', 'sim'), 'desligar': ('auto', 'nao')}[d['acao']]
+        try:
+            tmp = ESTADO.with_name(nome + '.tmp')
+            tmp.write_text(texto)
+            os.replace(tmp, ESTADO.with_name(nome))
+        except OSError:
+            return self.json({'erro': 'Não consegui gravar o pedido.'}, 500)
+        self.json(atualizacao())
+
     def do_POST(self):
         self.close_connection = True
         if not self.aceita():
             return None
-        if self.path != '/api/ventoinha':
+        if self.path not in ('/api/ventoinha', '/api/atualizacao'):
             return self.json({'erro': 'nao existe'}, 404)
         if not self.pode_controlar():
             return self.json({'erro': 'Este aparelho só pode olhar.'}, 403)
@@ -556,6 +582,8 @@ class Pagina(BaseHTTPRequestHandler):
         try:
             n = int(self.headers.get('Content-Length') or 0)
             d = json.loads(self.rfile.read(n)) if 0 < n < 200 else {}
+            if self.path == '/api/atualizacao':
+                return self.atualizar(d)
             pct = d['pct']
             if pct is not None and (type(pct) is not int or not 0 <= pct <= 100):
                 raise ValueError

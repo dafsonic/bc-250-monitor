@@ -2,18 +2,18 @@
 # sudo ./instalar.sh [instalar|tela|desfazer]    Antes, sem sudo: memorias/preparar.sh e ventoinha/compilar.sh
 set -euo pipefail; export LC_ALL=C; [ "$(id -u)" = 0 ] || { echo 'use sudo'; exit 1; }
 O=$(cd "$(dirname "$0")" && pwd); D=/usr/local/lib/bc250-painel; G=cyan-skillfish-governor-smu
-U="bc250-memorias bc250-ventoinha bc250-painel bc250-tela"
+U="bc250-memorias bc250-ventoinha bc250-painel bc250-tela"; A="bc250-atualizar.timer bc250-atualizar.path"
 case ${1:-instalar} in
 desfazer)
- systemctl disable --now $U 2>/dev/null || true
+ systemctl disable --now $U $A 2>/dev/null || true; rm -f /etc/systemd/system/bc250-atualizar.*
  for u in $U; do rm -f /etc/systemd/system/$u.service; done; systemctl daemon-reload
  while n=$(ufw status numbered | sed -n 's/^\[ *\([0-9]*\)\].*Painel BC-250.*/\1/p' | tail -1); [ -n "$n" ]; do ufw --force delete "$n"; done
- systemctl start getty@tty1 || true; echo "Removido. Se usou o tailscale serve: tailscale serve --https=443 off. Se quiser apagar o resto: rm -r $D /var/lib/bc250-painel /var/lib/bc250-tela /etc/bc250-painel.conf; userdel bc250-painel; userdel bc250-tela" ;;
+ systemctl start getty@tty1 || true; echo "Removido. Se usou o tailscale serve: tailscale serve --https=443 off. Se quiser apagar o resto: rm -r $D /var/lib/bc250-painel /var/lib/bc250-tela /var/lib/bc250-atualizar /etc/bc250-painel.conf; userdel bc250-painel; userdel bc250-tela" ;;
 instalar)
  [ "$(cat /sys/class/dmi/id/board_name)" = 'AMD BC-250' ] || { echo 'esta placa nao e uma BC-250'; exit 1; }
  id bc250-painel &>/dev/null || useradd -r -M -d /nonexistent -s /usr/bin/nologin bc250-painel
  id bc250-tela &>/dev/null || useradd -r -m -d /var/lib/bc250-tela -s /usr/bin/nologin bc250-tela
- install -d -m755 $D $D/{servidor,web,ventoinha,memorias,tela}
+ install -d -m755 $D $D/{servidor,web,ventoinha,memorias,tela,atualizar}; install -m644 $O/VERSION $D/; install -m644 $O/atualizar/assinantes $D/atualizar/; install -m755 $O/atualizar/atualizar.sh $D/atualizar/
  install -m644 $O/servidor/painel.py $D/servidor/; install -m644 $O/web/* $D/web/
  install -m644 $O/ventoinha/ventoinha.py $D/ventoinha/; [ -e $O/ventoinha/nct6687.ko ] && install -m644 $O/ventoinha/nct6687.ko $D/ventoinha/
  install -m755 $O/memorias/espera.sh $D/memorias/
@@ -21,16 +21,16 @@ instalar)
  chown -R root:root $D; chmod -R go-w $D
  install -m644 $O/tela/tela.qml $D/tela/
  [ -e /etc/bc250-painel.conf ] || printf '# Contas do Tailscale que podem mexer na ventoinha, separadas por virgula. Vazio = qualquer pessoa da sua rede Tailscale.\nPAINEL_DONOS=\n# nao = aparelhos da rede de casa so olham\nPAINEL_CASA_CONTROLA=sim\n' > /etc/bc250-painel.conf
- for u in $U; do install -m644 $O/sistema/$u.service /etc/systemd/system/; done; systemctl daemon-reload
- if [ -d $D/memorias/leitor ]; then
+ for u in $U; do install -m644 $O/sistema/$u.service /etc/systemd/system/; done; install -m644 $O/sistema/bc250-atualizar.* /etc/systemd/system/; systemctl daemon-reload
+ if [ -d $D/memorias/leitor ] && [ -z "${BC250_ATUALIZANDO:-}" ]; then
   python3 -B $D/memorias/leitor/collector.py --check
   if ! systemctl is-active -q bc250-memorias; then   # 1a leitura com o governor parado: so um fala com o SMU
    systemctl stop $G 2>/dev/null || true; sleep 2; systemctl enable --now bc250-memorias || true; systemctl start $G 2>/dev/null || true; sleep 2
   fi
  fi
  # rede de casa: libera a porta so para a rede onde a placa esta agora
- R=$(ip -4 route show scope link | awk '!/tailscale|docker|veth/{print $1; exit}'); systemctl is-active -q ufw && [ -n "$R" ] && ufw allow from "$R" to any port 8090 proto tcp comment 'Painel BC-250' && echo "painel liberado para $R"
- systemctl enable bc250-ventoinha bc250-painel; systemctl restart bc250-ventoinha bc250-painel
+ R=$(ip -4 route show scope link | awk '!/tailscale|docker|veth/{print $1; exit}'); [ -z "${BC250_ATUALIZANDO:-}" ] && systemctl is-active -q ufw && [ -n "$R" ] && ufw allow from "$R" to any port 8090 proto tcp comment 'Painel BC-250' && echo "painel liberado para $R"
+ systemctl enable --now $A; systemctl enable bc250-ventoinha bc250-painel; systemctl restart bc250-ventoinha bc250-painel
  systemctl try-restart bc250-tela || true
  for u in $G bc250-memorias bc250-ventoinha bc250-painel; do echo "$u: $(systemctl is-active $u || true)"; done
  echo 'Pronto: http://IP-DA-PLACA:8090    Tela cheia no monitor (opcional): sudo ./instalar.sh tela' ;;

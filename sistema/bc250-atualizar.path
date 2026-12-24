@@ -1,0 +1,8 @@
+[Unit]
+Description=BC-250 Monitor: pedido de atualizacao feito no painel
+
+[Path]
+PathExists=/var/lib/bc250-painel/pedido
+
+[Install]
+WantedBy=multi-user.target

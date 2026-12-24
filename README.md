@@ -6,6 +6,8 @@ Painel web ao vivo para a AMD/ASRock BC-250 no Linux. Mostra a temperatura das *
 
 ![BC-250 Monitor em tela cheia, com dados de exemplo](docs/tela.png)
 
+<img src="docs/celular.png" width="300" alt="O painel no celular">
+
 ## Leia antes de instalar
 
 - **Use por sua conta e risco.** Foi testado em **uma única placa**: BIOS P3.00, CachyOS, kernel 7.3.9, GPU de 1000 a 1500 MHz.
@@ -13,30 +15,72 @@ Painel web ao vivo para a AMD/ASRock BC-250 no Linux. Mostra a temperatura das *
 - **Não use junto com outro programa que leia as memórias pelo SMU** (Cockpit Pro, módulos DKMS etc.).
 - **Consumo do chip** é o que a APU informa. Não inclui fonte, ventoinhas nem discos.
 
-## Instalar
+## Instalar com ajuda de uma IA
 
-Você precisa do governor `cyan-skillfish-governor-smu`, de Python 3, do Git e do que o seu sistema usa para compilar módulos: compilador e cabeçalhos do kernel em uso.
+Para quem usa Claude Code, Codex ou outro assistente **com acesso ao terminal da placa**. Cole isto:
 
-```sh
-git clone https://github.com/dafsonic/bc-250-monitor
-cd bc-250-monitor
-memorias/preparar.sh      # opcional: baixa o leitor das memórias
-ventoinha/compilar.sh     # opcional: compila o driver da ventoinha
-sudo ./instalar.sh
+```text
+Quero instalar o BC-250 Monitor nesta placa: https://github.com/dafsonic/bc-250-monitor
+Baixe o repositório e leia o AGENTS.md, o README.md e o instalar.sh antes de fazer qualquer coisa.
+Me explique em linguagem simples o que vai ser instalado e quais são os riscos.
+Peça minha autorização antes de cada comando com sudo. No fim, confira se funcionou e me passe o endereço do painel.
 ```
 
-Abra `http://IP-DA-PLACA:8090`. Sem as etapas opcionais, o painel funciona sem as memórias ou sem o controle da ventoinha.
+Leia o que a IA propõe antes de aprovar e nunca escreva sua senha na conversa.
 
-- **Tela cheia no monitor da placa**, só para quem não usa interface gráfica: instale `cage`, `qt6-declarative` e `qt6-webengine` e rode `sudo ./instalar.sh tela`.
-- **Depois de atualizar o kernel:** rode `ventoinha/compilar.sh` e `sudo ./instalar.sh` de novo. Até lá a ventoinha segue no automático.
-- **Remover:** `sudo ./instalar.sh desfazer`.
+## Instalar à mão
+
+Para quem não usa IA. Você precisa do governor `cyan-skillfish-governor-smu`, de Python 3, do Git, do `curl` e do que o seu sistema usa para compilar módulos: compilador e cabeçalhos do kernel em uso.
+
+1. Baixe o projeto:
+   ```sh
+   git clone https://github.com/dafsonic/bc-250-monitor
+   cd bc-250-monitor
+   ```
+2. Opcional, para ver a temperatura das memórias: `memorias/preparar.sh`
+3. Opcional, para controlar a ventoinha: `ventoinha/compilar.sh`
+4. Instale: `sudo ./instalar.sh`
+5. Descubra o IP da placa com `ip -4 addr` e abra `http://IP-DA-PLACA:8090` no celular ou no computador.
+
+**Tela cheia no monitor da placa**, só para quem não usa interface gráfica: instale `cage`, `qt6-declarative` e `qt6-webengine` e rode `sudo ./instalar.sh tela`.
+
+**Depois de atualizar o kernel:** rode `ventoinha/compilar.sh` e `sudo ./instalar.sh` de novo. Até lá a ventoinha segue no automático.
+
+**Remover:** `sudo ./instalar.sh desfazer`.
+
+## Bandeja e widget no computador
+
+![Widget e menu da bandeja](docs/widget.png)
+
+O ícone mostra a maior temperatura e muda de cor. O widget fica na área de trabalho, atrás das janelas ou sempre na frente, e pode avisar quando algo esquentar. Ele só lê; não controla a placa.
+
+Baixe o projeto **no computador** (botão verde **Code**, **Download ZIP**) e extraia:
+
+- **Windows 10 e 11:** instale o [Python 3](https://www.python.org/downloads/) e clique duas vezes em `desktop/instalar-windows.bat`. O Windows pode avisar que o arquivo veio da internet.
+- **Linux:** rode `desktop/instalar.sh`, sem `sudo`.
+
+Na primeira vez ele pede o endereço do painel. O resto está no menu do botão direito. No GNOME, a bandeja precisa da extensão AppIndicator; o widget funciona sem ela. **O aplicativo ainda não foi testado num Windows de verdade**: conte se funcionou.
+
+## Atualizações
+
+No fim da página do painel há o botão **Procurar atualização** e a chave **Atualização automática**, que vem **desligada**. Ligada, a placa procura uma versão nova uma vez por dia.
+
+- Só instala versões marcadas com a assinatura do autor, conferida na placa com a chave de `atualizar/assinantes`.
+- Se a versão nova não responder, volta para a anterior.
+- Não atualiza o driver da ventoinha, o leitor das memórias nem o aplicativo do computador. Se for preciso, o [CHANGELOG](CHANGELOG.md) avisa.
+- Ligar a atualização automática é confiar no autor para instalar programas como administrador na sua placa. Na dúvida, deixe desligada.
+
+## Você roda IA na placa?
+
+- **Sim:** com um servidor compatível com llama.cpp em `127.0.0.1:8080`, iniciado com `--metrics`, o painel mostra os tokens por segundo. Outro endereço: `PAINEL_IA=http://127.0.0.1:PORTA` em `/etc/bc250-painel.conf`. O painel lê só `/health` e `/metrics`, nunca as conversas.
+- **Não:** não precisa fazer nada. O bloco de IA fica escondido.
 
 ## Quem acessa
 
 - **Rede local:** qualquer aparelho vê o painel **e pode mexer na ventoinha**. Para deixar só olhando, use `PAINEL_CASA_CONTROLA=nao` em `/etc/bc250-painel.conf` e reinicie o serviço `bc250-painel`. Se você usa `ufw`, o instalador abre a porta 8090 só para a sua rede.
 - **De fora:** `tailscale serve --bg --https=443 8090`. Em `PAINEL_DONOS`, liste as contas que podem controlar a ventoinha.
 - **Não abra a porta 8090 para a internet.** O painel não tem senha.
-- Ele mostra o nome dos programas, nunca os argumentos. Nada é enviado para fora.
+- Ele mostra o nome dos programas, nunca os argumentos. Nenhum dado da placa é enviado para fora. A única conexão é com o GitHub, e só quando você procura atualização ou liga a automática.
 
 ## Proteções da ventoinha
 
@@ -49,16 +93,17 @@ Nunca abaixo de 50%. Programada para ir a 100% com GPU em 80 °C, CPU em 86 °C 
 | `bc250-painel` | sem privilégio | lê os sensores a cada 2 s e serve a página |
 | `bc250-memorias` | root, sem rede | lê as memórias a cada 5 s |
 | `bc250-ventoinha` | root, sem rede | controla a ventoinha só quando alguém pede |
+| `bc250-atualizar` | root | procura e instala versões assinadas, só quando você pede ou liga |
 | `bc250-tela` | sem privilégio | opcional: tela cheia com cage e Qt WebEngine |
 
-Só a biblioteca padrão do Python, sem dependência de JavaScript. O cartão "Servidor de IA" lê `/health` e `/metrics` de um servidor compatível com llama.cpp em `127.0.0.1:8080`, se houver. Os serviços `bc250-nucleos` e `bc250-ia` não fazem parte deste projeto e aparecem como "não instalado".
+Só a biblioteca padrão do Python, sem dependência de JavaScript.
 
 ## Créditos
 
 - Leitura das memórias: [pan-Rijovich](https://github.com/pan-Rijovich) e bc250-collective, na versão empacotada por [Snk-B/BC250-Cockpit-Pro](https://github.com/Snk-B/BC250-Cockpit-Pro) (MIT).
 - Driver da ventoinha: [Fred78290/nct6687d](https://github.com/Fred78290/nct6687d) (GPL-2.0).
 
-Os dois são baixados na instalação, em versões fixadas, e não estão neste repositório. O código daqui é MIT. Feito com a ajuda do Claude Code.
+Os dois são baixados na instalação, em versões fixadas, e não estão neste repositório. O código daqui é [MIT](LICENSE): pode usar, mudar e compartilhar, mantendo o aviso de licença. Feito com a ajuda do Claude Code.
 
 ---
 
@@ -79,5 +124,8 @@ sudo ./instalar.sh        # then open http://BOARD-IP:8090
 ```
 
 - Fullscreen kiosk on the board's own monitor (headless setups only): install `cage`, `qt6-declarative`, `qt6-webengine`, then `sudo ./instalar.sh tela`.
+- **Tray icon and desktop widget** for your PC: run `desktop/instalar-windows.bat` (needs Python 3; not yet tested on real Windows) or `desktop/instalar.sh`.
+- **Updates:** a button and an off-by-default auto-update switch at the bottom of the dashboard. Only signed releases are installed, with automatic rollback.
+- **Using an AI coding agent?** Point it at `AGENTS.md` and ask it to explain each `sudo` command before running it.
 - Uninstall: `sudo ./instalar.sh desfazer`. After a kernel update, run `ventoinha/compilar.sh` and `sudo ./instalar.sh` again.
 - **There is no password.** Anyone on your LAN can view it and change the fan speed (50–100%). Set `PAINEL_CASA_CONTROLA=nao` in `/etc/bc250-painel.conf` for view-only. Never expose port 8090 to the internet; use Tailscale instead.

@@ -77,7 +77,7 @@ function blocos(d) {
   $('#temps').innerHTML = T.map(([a, v, av, cr]) => `<div class="tt" title="Limite ${cr} °C"><span>${esc(a)}</span>${barra(v == null ? 0 : v / cr * 100, VAR[nivel(v, av, cr)])}<b>${v == null ? '–' : n(v) + ' °C'}</b></div>`).join('');
 
   const nome = {ok: 'ativo', parado: 'desligado', falha: 'falhou', mudando: 'mudando…', ausente: 'não instalado'}, ic = {ok: 'ok', falha: 'cr', mudando: 'av'};
-  if (d.servicos) $('#serv').innerHTML = d.servicos.map(s => `<li title="${esc(s.id)}${s.nota ? ': ' + esc(s.nota) : ''}"><span>${IC[ic[s.estado] || 'off']}${esc(s.nome)}</span><span>${nome[s.estado]}${s.mem ? ', ' + byt(s.mem) : ''}</span></li>`).join('');
+  if (d.servicos) $('#serv').innerHTML = d.servicos.filter(s => s.estado != 'ausente').map(s => `<li title="${esc(s.id)}${s.nota ? ': ' + esc(s.nota) : ''}"><span>${IC[ic[s.estado] || 'off']}${esc(s.nome)}</span><span>${nome[s.estado]}${s.mem ? ', ' + byt(s.mem) : ''}</span></li>`).join('');
   if (d.discos) $('#discos').innerHTML = d.discos.map(x => {
     const u = x.partes.filter(q => q.usado != null && q.ponto != '/boot'), nm = esc(x.modelo) + (x.usb ? ' (USB)' : '');
     return u.length ? u.map(q => `<div class="dsk"><p><span>${nm}</span><span>${byt(q.livre)} livres</span></p>${barra(q.usado / q.tam * 100, q.usado / q.tam > .9 ? VAR.av : 'var(--s1)')}<p class="nota"><span>${byt(q.usado)} de ${byt(q.tam)}</span><span>${x.temp != null ? n(x.temp) + ' °C' : ''}</span></p></div>`).join('')
@@ -86,7 +86,9 @@ function blocos(d) {
   const r = d.ram, us = r.total - r.livre;
   $('#ram').innerHTML = `<div class="dsk"><p><span>${gib(us)} em uso</span><span>${gib(r.livre)} livres</span></p>${barra(us / r.total * 100, r.livre < 4e8 ? VAR.av : 'var(--s1)')}<p class="nota"><span>de ${gib(r.total)}</span><span>swap ${byt(r.swap)}</span></p></div>`;
   $('#proc tbody').innerHTML = d.topo.slice(0, TELA ? 6 : 7).map(x => `<tr><td>${esc(x.nome)}${x.n > 1 ? ` <span class="nota">×${x.n}</span>` : ''}<td>${n(x.cpu)}%<td>${byt(x.mem)}</tr>`).join('');
-  const ia = d.ia || {};
+  const ia = d.ia || {}, semIA = !ia.ligado && d.servicos?.find(s => s.id == 'bc250-ia.service')?.estado == 'ausente';
+  $('#ia').hidden = $('#c-ia h2').hidden = semIA;   // quem nao roda IA na placa nao ve esse bloco
+  versao(d);
   $('#ia').innerHTML = !ia.ligado ? `<p class="nota">${IC.off}Desligado</p>` : ia.metricas
     ? `<p class="num">${n(ia.ger_s, 1)}<small>tokens/s na última resposta</small></p><p class="nota">${ia.ativos ? 'Respondendo agora.' : 'Esperando pedido.'} ${n(ia.gerados)} tokens desde que ligou.</p>`
     : `<p>${IC.ok}Respondendo</p>`;
@@ -126,6 +128,29 @@ async function manda(pct) {
 $('#pct').addEventListener('input', () => { mexendo = true; mostraPct(); });
 $('#vent').addEventListener('submit', e => { e.preventDefault(); manda(+$('#pct').value); });
 $('#auto').addEventListener('click', () => manda(null));
+
+/* ---------- versao e atualizacao ---------- */
+let pedindo = false;
+function versao(d) {
+  if (TELA) return;
+  const a = d.atualizacao || {}, ocupado = pedindo || a.pedido || ['procurando', 'instalando'].includes(a.estado), nova = a.nova && a.nova != d.versao && a.estado != 'em-dia';
+  $('#ver').textContent = d.versao || '';
+  $('#ver-auto').checked = !!a.auto;
+  $('#ver-auto').disabled = $('#ver-bt').disabled = !d.controle || !a.instalado || ocupado;
+  $('#ver-bt').textContent = nova ? `Instalar a ${a.nova}` : 'Procurar atualização'; $('#ver-bt').dataset.acao = nova ? 'instalar' : 'verificar';
+  $('#ver-msg').textContent = a.estado == 'instalando' ? `Instalando a ${a.nova}. O painel volta sozinho.` : ocupado ? 'Procurando…' : a.texto || (a.estado == 'disponivel' ? `A versão ${a.nova} está pronta para instalar.`
+    : a.estado == 'em-dia' ? `Você tem a versão mais nova. Conferido em ${new Date(a.quando * 1000).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'})}.` : a.auto ? 'Procura versão nova uma vez por dia.' : 'Atualização automática desligada.');
+}
+async function pede(acao) {
+  pedindo = true; if (ult) versao(ult);
+  try {
+    const r = await fetch('/api/atualizacao', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Painel': '1'}, body: JSON.stringify({acao})}), j = await r.json();
+    if (ult) ult.atualizacao = r.ok ? j : {...ult.atualizacao, texto: j.erro};
+  } catch { if (ult) ult.atualizacao = {...ult.atualizacao, texto: 'Sem resposta da placa. Tente de novo.'}; }
+  pedindo = false; if (ult) versao(ult);
+}
+$('#ver-bt').addEventListener('click', e => pede(e.target.dataset.acao));
+$('#ver-auto').addEventListener('change', e => pede(e.target.checked ? 'ligar' : 'desligar'));
 
 /* ---------- graficos ---------- */
 let curto = [], longo = [], ult = null, per = TELA ? 3600 : 600, foco = null;

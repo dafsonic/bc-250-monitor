@@ -1,0 +1,10 @@
+[Unit]
+Description=BC-250 Monitor: atualizacao automatica, uma vez por dia
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=6h
+Persistent=yes
+
+[Install]
+WantedBy=timers.target
