@@ -78,6 +78,7 @@ No fim da página do painel há o botão **Procurar atualização** e a chave **
 ## Quem acessa
 
 - **Rede local:** qualquer aparelho vê o painel **e pode mexer na ventoinha**. Para deixar só olhando, use `PAINEL_CASA_CONTROLA=nao` em `/etc/bc250-painel.conf` e reinicie o serviço `bc250-painel`. Se você usa `ufw`, o instalador abre a porta 8090 só para a sua rede.
+- **Monitor da placa:** quem estiver no mouse e teclado pode controlar pelo botão **Controles**. Para deixar só olhando: `PAINEL_TELA_CONTROLA=nao`.
 - **De fora:** `tailscale serve --bg --https=443 8090`. Em `PAINEL_DONOS`, liste as contas que podem controlar a ventoinha.
 - **Não abra a porta 8090 para a internet.** O painel não tem senha.
 - Ele mostra o nome dos programas, nunca os argumentos. Nenhum dado da placa é enviado para fora. A única conexão é com o GitHub, e só quando você procura atualização ou liga a automática.

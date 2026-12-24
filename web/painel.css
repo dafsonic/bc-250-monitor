@@ -83,12 +83,14 @@ dialog::backdrop{background:#000a}.rola{overflow:auto;max-height:70vh;margin-top
 .chave i{width:44px;height:26px;border-radius:13px;background:var(--eixo);position:relative;flex:none}.chave i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--t)}
 .chave input:checked+i{background:var(--s1)}.chave input:checked+i::after{left:21px}.chave input:focus-visible+i{outline:2px solid var(--t);outline-offset:2px}.chave input:disabled+i{opacity:.5}
 /* Modo tela: tudo de uma vez em 1920x1080, para ler de longe e sem rolagem */
-.tela{cursor:none;overflow:hidden;font-size:17px}
+.tela.parado,.tela.parado *{cursor:none!important}
+.tela{overflow:hidden;font-size:17px}
 .tela body{height:100vh;overflow:hidden;display:flex;flex-direction:column;font-size:17px}
 .tela header{padding:14px 22px 10px;flex-wrap:nowrap}.tela h1{font-size:34px}.tela #saude{font-size:20px}.tela #topo-dir{font-size:20px}
 .tela main{flex:1;min-height:0;padding:0 16px 16px;gap:10px;grid-template-columns:repeat(20,minmax(0,1fr));grid-template-rows:minmax(0,500fr) minmax(0,222fr) minmax(0,262fr)}
 .tela .q{overflow:hidden;padding:12px 16px}
-.tela #c-ver,.tela #faixa,.tela #vent,.tela dialog{display:none}
+.tela #faixa #ver-tab{display:none}.tela #abre-ctl{background:var(--q2);color:var(--t);font-weight:400;font-size:17px;min-height:36px;align-self:center;margin:-8px 0}.tela #topo-dir{align-items:baseline}
+.tela #ctl{width:640px;font-size:18px;padding:22px 26px}.tela #ctl>*+*{margin-top:22px}.tela #ctl #c-ver{padding:18px 0 0;border-top:1px solid var(--linha);border-radius:0}.tela #ctl button{font-size:17px}
 .tela #c-gpu{grid-column:span 6;display:flex;flex-direction:column}.tela #c-placa{grid-column:span 8;display:flex;flex-direction:column}.tela #c-ar{grid-column:span 6;display:flex;flex-direction:column}.tela #temps{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
 .tela #placa{flex:1;min-height:0;max-height:none;margin:2px 0}
 .tela #g-temp{grid-column:span 5}.tela #g-uso,.tela #g-rede,.tela #g-disco{grid-column:span 4}.tela #g-watts{grid-column:span 3}

@@ -33,6 +33,8 @@ IA = os.environ.get('PAINEL_IA', 'http://127.0.0.1:8080')
 DONOS = {x.strip().lower() for x in os.environ.get('PAINEL_DONOS', '').split(',') if x.strip()}
 # 'nao' = a rede de casa so olha, sem controlar a ventoinha
 CASA_CONTROLA = os.environ.get('PAINEL_CASA_CONTROLA', 'sim').lower() == 'sim'
+# 'nao' = quem esta no teclado e mouse da propria placa so olha
+TELA_CONTROLA = os.environ.get('PAINEL_TELA_CONTROLA', 'sim').lower() == 'sim'
 REDES = [ipaddress.ip_network(x) for x in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')]
 CHIPS = ['U27', 'U29', 'U31', 'U33', 'U43', 'U41', 'U39', 'U37']
 SERVICOS = [
@@ -503,9 +505,12 @@ class Pagina(BaseHTTPRequestHandler):
 
     def pode_controlar(self):
         # O `tailscale serve` apaga esse cabecalho se vier de fora e o preenche com a conta de quem acessa; por isso
-        # ele so vale quando chega por 127.0.0.1. O monitor da propria placa, sem cabecalho, e so leitura.
+        # ele so vale quando chega por 127.0.0.1.
         if self.origem() == 'casa':
             return CASA_CONTROLA
+        # Monitor da propria placa: chega direto, com o endereco local e sem nenhuma marca de intermediario (o tailscale serve sempre deixa).
+        if self.origem() == 'local' and not any(k.lower().startswith(('x-forwarded', 'tailscale-', 'forwarded', 'via')) for k in self.headers.keys()):
+            return TELA_CONTROLA and self.headers.get('Host') in (f'127.0.0.1:{PORTA}', f'localhost:{PORTA}')
         quem = (self.headers.get('Tailscale-User-Login') or '').lower()
         return self.origem() == 'local' and bool(quem) and (not DONOS or quem in DONOS)
 

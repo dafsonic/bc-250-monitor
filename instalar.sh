@@ -20,7 +20,7 @@ instalar)
  if [ -d $O/memorias/leitor ]; then rm -rf $D/memorias/leitor.novo; cp -r --no-preserve=ownership,mode $O/memorias/leitor $D/memorias/leitor.novo; rm -rf $D/memorias/leitor; mv $D/memorias/leitor.novo $D/memorias/leitor; fi
  chown -R root:root $D; chmod -R go-w $D
  install -m644 $O/tela/tela.qml $D/tela/
- [ -e /etc/bc250-painel.conf ] || printf '# Contas do Tailscale que podem mexer na ventoinha, separadas por virgula. Vazio = qualquer pessoa da sua rede Tailscale.\nPAINEL_DONOS=\n# nao = aparelhos da rede de casa so olham\nPAINEL_CASA_CONTROLA=sim\n' > /etc/bc250-painel.conf
+ [ -e /etc/bc250-painel.conf ] || printf '# Contas do Tailscale que podem mexer na ventoinha, separadas por virgula. Vazio = qualquer pessoa da sua rede Tailscale.\nPAINEL_DONOS=\n# nao = aparelhos da rede de casa so olham\nPAINEL_CASA_CONTROLA=sim\n# nao = o monitor ligado na placa so olha\nPAINEL_TELA_CONTROLA=sim\n' > /etc/bc250-painel.conf
  for u in $U; do install -m644 $O/sistema/$u.service /etc/systemd/system/; done; install -m644 $O/sistema/bc250-atualizar.* /etc/systemd/system/; systemctl daemon-reload
  if [ -d $D/memorias/leitor ] && [ -z "${BC250_ATUALIZANDO:-}" ]; then
   python3 -B $D/memorias/leitor/collector.py --check

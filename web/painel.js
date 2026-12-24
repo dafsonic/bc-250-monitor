@@ -107,7 +107,6 @@ const mostraPct = () => { $('#pct-txt').textContent = `${$('#pct').value}%, cerc
 function vent(d) {
   const v = d.vent || {};
   $('#modo').textContent = !v.disponivel ? 'Automático da placa' : v.protecao ? 'No máximo: esquentou' : v.pct != null ? `Manual, ${v.pct}%` : 'Automático da placa';
-  if (TELA) return;
   $('#vent').hidden = false;
   const pode = d.controle && v.disponivel;
   for (const e of ['#pct', '#aplicar']) $(e).disabled = !pode || aplicando;
@@ -132,7 +131,8 @@ $('#auto').addEventListener('click', () => manda(null));
 /* ---------- versao e atualizacao ---------- */
 let pedindo = false;
 function versao(d) {
-  if (TELA) return;
+  const nv = d.atualizacao?.estado == 'disponivel';
+  $('#abre-ctl').textContent = nv ? `Versão ${d.atualizacao.nova} disponível` : 'Controles';
   const a = d.atualizacao || {}, ocupado = pedindo || a.pedido || ['procurando', 'instalando'].includes(a.estado), nova = a.nova && a.nova != d.versao && a.estado != 'em-dia';
   $('#ver').textContent = d.versao || '';
   $('#ver-auto').checked = !!a.auto;
@@ -230,6 +230,18 @@ $('#ver-tab').addEventListener('click', () => {
 });
 $('#fecha').addEventListener('click', () => $('#tab').close());
 new ResizeObserver(desenha).observe($('main'));
+
+/* ---------- monitor da placa: ponteiro e janela de controles ---------- */
+if (TELA) {
+  const h = document.documentElement, ctl = $('#ctl'); let t1, t2;
+  // com o mouse parado some o ponteiro (5 s) e fecha a janela esquecida aberta (2 min)
+  const mexeu = () => { h.classList.remove('parado'); clearTimeout(t1); clearTimeout(t2); t1 = setTimeout(() => h.classList.add('parado'), 5000); t2 = setTimeout(() => ctl.close(), 120000); };
+  ['pointermove', 'pointerdown', 'keydown'].forEach(e => addEventListener(e, mexeu, {passive: true})); h.classList.add('parado');
+  ctl.append($('#vent'), $('#faixa'), $('#c-ver'));
+  $('#abre-ctl').hidden = false;
+  $('#abre-ctl').addEventListener('click', () => { ctl.showModal(); mexeu(); });
+  $('#fecha-ctl').addEventListener('click', () => ctl.close());
+}
 
 /* ---------- dados ao vivo ---------- */
 let visto = 0;

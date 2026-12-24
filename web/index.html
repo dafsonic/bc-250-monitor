@@ -14,7 +14,7 @@
 <header>
   <h1>BC-250 Monitor</h1>
   <p id="saude" role="status"><b>Conectando…</b></p>
-  <p id="topo-dir"><span id="ligada"></span><time id="hora"></time></p>
+  <p id="topo-dir"><span id="ligada"></span><button id="abre-ctl" type="button" hidden>Controles</button><time id="hora"></time></p>
 </header>
 <main>
   <section id="c-gpu" class="q">
@@ -68,6 +68,7 @@
     <button id="ver-bt" class="leve" type="button">Procurar atualização</button>
   </section>
 </main>
+<dialog id="ctl"><div class="tit"><h2>Controles</h2><button id="fecha-ctl" type="button" class="leve">Fechar</button></div></dialog>
 <div id="dica" hidden></div>
 <dialog id="tab"><div class="tit"><h2>Histórico em tabela</h2><button id="fecha">Fechar</button></div><div class="rola"><table></table></div></dialog>
 <script src="painel.js"></script>
