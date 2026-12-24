@@ -98,6 +98,10 @@ Nunca abaixo de 50%. Programada para ir a 100% com GPU em 80 °C, CPU em 86 °C 
 
 Só a biblioteca padrão do Python, sem dependência de JavaScript.
 
+## Contato
+
+Dúvidas, problemas e sugestões: abra uma [issue](https://github.com/dafsonic/bc-250-monitor/issues), assim a resposta ajuda todo mundo.
+
 ## Créditos
 
 - Leitura das memórias: [pan-Rijovich](https://github.com/pan-Rijovich) e bc250-collective, na versão empacotada por [Snk-B/BC250-Cockpit-Pro](https://github.com/Snk-B/BC250-Cockpit-Pro) (MIT).
@@ -129,3 +133,4 @@ sudo ./instalar.sh        # then open http://BOARD-IP:8090
 - **Using an AI coding agent?** Point it at `AGENTS.md` and ask it to explain each `sudo` command before running it.
 - Uninstall: `sudo ./instalar.sh desfazer`. After a kernel update, run `ventoinha/compilar.sh` and `sudo ./instalar.sh` again.
 - **There is no password.** Anyone on your LAN can view it and change the fan speed (50–100%). Set `PAINEL_CASA_CONTROLA=nao` in `/etc/bc250-painel.conf` for view-only. Never expose port 8090 to the internet; use Tailscale instead.
+- **Contact:** open a [GitHub issue](https://github.com/dafsonic/bc-250-monitor/issues).
