@@ -1,0 +1,8 @@
+[Unit]
+Description=BC-250 Monitor: pedido de atualizar o Linux, reiniciar ou desligar feito no painel
+
+[Path]
+PathExists=/run/bc250-painel/pedido-sistema
+
+[Install]
+WantedBy=multi-user.target

@@ -78,7 +78,9 @@ dialog::backdrop{background:#000a}.rola{overflow:auto;max-height:70vh;margin-top
  #g-temp{grid-column:span 6}#g-uso{grid-column:span 6}#g-watts,#g-rede,#g-disco{grid-column:span 4}
  #c-serv,#c-disco,#c-proc,#c-ia{grid-column:span 3}
 }
-#c-ver{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}#c-ver>div{flex:1 1 260px}
+#c-sis,#c-ver{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}#c-ver>div,#c-sis>div:first-child{flex:1 1 260px}
+#conf{width:min(480px,calc(100vw - 24px))}#conf p{margin:10px 0 18px}#conf .botoes{justify-content:flex-end}#pac{width:min(640px,calc(100vw - 24px))}
+#pac li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;padding:6px 0;border-top:1px solid var(--linha);font-size:15px}#pac li span:last-child{color:var(--t2);font-size:14px;overflow-wrap:anywhere}
 .chave{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px;cursor:pointer}.chave input{position:absolute;opacity:0;width:44px;height:26px;cursor:pointer}
 .chave i{width:44px;height:26px;border-radius:13px;background:var(--eixo);position:relative;flex:none}.chave i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--t)}
 .chave input:checked+i{background:var(--s1)}.chave input:checked+i::after{left:21px}.chave input:focus-visible+i{outline:2px solid var(--t);outline-offset:2px}.chave input:disabled+i{opacity:.5}
@@ -90,7 +92,7 @@ dialog::backdrop{background:#000a}.rola{overflow:auto;max-height:70vh;margin-top
 .tela main{flex:1;min-height:0;padding:0 16px 16px;gap:10px;grid-template-columns:repeat(20,minmax(0,1fr));grid-template-rows:minmax(0,500fr) minmax(0,222fr) minmax(0,262fr)}
 .tela .q{overflow:hidden;padding:12px 16px}
 .tela #faixa #ver-tab{display:none}.tela #abre-ctl{background:var(--q2);color:var(--t);font-weight:400;font-size:17px;min-height:36px;align-self:center;margin:-8px 0}.tela #topo-dir{align-items:baseline}
-.tela #ctl{width:640px;font-size:18px;padding:22px 26px}.tela #ctl>*+*{margin-top:22px}.tela #ctl #c-ver{padding:18px 0 0;border-top:1px solid var(--linha);border-radius:0}.tela #ctl button{font-size:17px}
+.tela #ctl{width:640px;font-size:18px;padding:22px 26px}.tela #ctl>*+*{margin-top:22px}.tela #ctl #c-sis,.tela #ctl #c-ver{padding:18px 0 0;border-top:1px solid var(--linha);border-radius:0}.tela #ctl button{font-size:17px}
 .tela #c-gpu{grid-column:span 6;display:flex;flex-direction:column}.tela #c-placa{grid-column:span 8;display:flex;flex-direction:column}.tela #c-ar{grid-column:span 6;display:flex;flex-direction:column}.tela #temps{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
 .tela #placa{flex:1;min-height:0;max-height:none;margin:2px 0}
 .tela #g-temp{grid-column:span 5}.tela #g-uso,.tela #g-rede,.tela #g-disco{grid-column:span 4}.tela #g-watts{grid-column:span 3}

@@ -27,12 +27,16 @@ WEB = Path(os.environ.get('PAINEL_WEB', Path(__file__).resolve().parent.parent /
 ESTADO = Path(os.environ.get('STATE_DIRECTORY', '/tmp')) / 'historico.json'
 VENT = '/run/bc250-ventoinha/ctl'
 ATUALIZADOR = '/run/bc250-atualizar/estado.json'
+SISTEMA = '/run/bc250-sistema/estado.json'
+BILHETE = Path(os.environ.get('RUNTIME_DIRECTORY', '/tmp')) / 'pedido-sistema'
 MEMORIAS = '/run/bc250-memory/telemetry'
 IA = os.environ.get('PAINEL_IA', 'http://127.0.0.1:8080')
 # Quem pode mexer na ventoinha pelo Tailscale: contas separadas por virgula. Vazio = qualquer pessoa da sua rede Tailscale.
 DONOS = {x.strip().lower() for x in os.environ.get('PAINEL_DONOS', '').split(',') if x.strip()}
 # 'nao' = a rede de casa so olha, sem controlar a ventoinha
 CASA_CONTROLA = os.environ.get('PAINEL_CASA_CONTROLA', 'sim').lower() == 'sim'
+# 'sim' = a rede de casa tambem pode atualizar o Linux, reiniciar e desligar. O padrao e nao, porque nela nao ha senha.
+CASA_SISTEMA = os.environ.get('PAINEL_CASA_SISTEMA', 'nao').lower() == 'sim'
 # 'nao' = quem esta no teclado e mouse da propria placa so olha
 TELA_CONTROLA = os.environ.get('PAINEL_TELA_CONTROLA', 'sim').lower() == 'sim'
 REDES = [ipaddress.ip_network(x) for x in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')]
@@ -70,6 +74,20 @@ def atualizacao():
         d = {}
     return {**d, 'auto': ler(ESTADO.with_name('auto')) == 'sim', 'pedido': ESTADO.with_name('pedido').exists(),
             'instalado': os.path.exists('/etc/systemd/system/bc250-atualizar.path')}
+
+
+def sistema(lista=False):
+    try:
+        d = json.loads(ler(SISTEMA) or '{}')
+    except ValueError:
+        d = {}
+    p = d.pop('pacotes', None) or []
+    if lista:
+        return {'pacotes': p}
+    pedido = BILHETE.exists()
+    return {**d, 'n': len(p), 'delicados': sum(1 for x in p if x[3]), 'pedido': pedido,
+            'ocupado': pedido or d.get('estado') in ('procurando', 'atualizando', 'reiniciando', 'desligando'),
+            'instalado': os.path.exists('/etc/systemd/system/bc250-sistema.path'), 'pacman': os.path.exists('/usr/bin/pacman')}
 
 
 def num(caminho, div=1, casas=1):
@@ -420,7 +438,7 @@ class Coletor:
                     'fan': {'rpm': fans, 'pwm': pw[1] if len(pw) > 1 else None},
                     'watts': watts, 'wh': round(self.wh, 1), 'rede': rede, 'wifi': int(wifi[1]) if wifi else None, 'disco': disco, 'topo': topo,
                     **{k: v for k, v in self.lento.items()},
-                    'versao': VERSAO, 'atualizacao': atualizacao(),
+                    'versao': VERSAO, 'atualizacao': atualizacao(), 'sistema': sistema(),
                 }
                 if agora.get('ia'):
                     agora['ia'] = {k: v for k, v in agora['ia'].items() if k[0] != '_'}
@@ -514,16 +532,26 @@ class Pagina(BaseHTTPRequestHandler):
         quem = (self.headers.get('Tailscale-User-Login') or '').lower()
         return self.origem() == 'local' and bool(quem) and (not DONOS or quem in DONOS)
 
+    def pode_sistema(self):
+        # Atualizar, reiniciar e desligar: monitor da placa ou conta do Tailscale escrita em PAINEL_DONOS.
+        if not self.pode_controlar():
+            return False
+        if self.origem() == 'casa':
+            return CASA_SISTEMA
+        return bool(DONOS) or not self.headers.get('Tailscale-User-Login')
+
     def do_GET(self):
         if not self.aceita():
             return None
         p = self.path.split('?')[0]
         if p == '/api/agora':
-            return self.json({**C.atual, 'controle': self.pode_controlar()})
+            return self.json({**C.atual, 'controle': self.pode_controlar(), 'manda': self.pode_sistema()})
         if p == '/api/historico':
             longo = 'longo' in self.path
             dados = list(C.longo if longo else C.curto)
             return self.json({'campos': ('t',) + C.CURVAS, 'linhas': dados})
+        if p == '/api/sistema':
+            return self.json(sistema(True)) if self.pode_sistema() else self.json({'erro': 'Este aparelho só pode olhar.'}, 403)
         if p == '/api/fluxo':
             return self.fluxo()
         nome = 'index.html' if p == '/' else p.lstrip('/')
@@ -544,7 +572,7 @@ class Pagina(BaseHTTPRequestHandler):
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Accel-Buffering', 'no')
             self.end_headers()
-            ctl, ult = self.pode_controlar(), None
+            ctl, manda, ult = self.pode_controlar(), self.pode_sistema(), None
             while True:
                 with C.cond:
                     C.cond.wait_for(lambda: C.atual.get('t') != ult, timeout=15)
@@ -553,7 +581,7 @@ class Pagina(BaseHTTPRequestHandler):
                     self.wfile.write(b': vivo\n\n')
                 else:
                     ult = d.get('t')
-                    self.wfile.write(b'data: ' + json.dumps({**d, 'controle': ctl}, ensure_ascii=False, separators=(',', ':')).encode() + b'\n\n')
+                    self.wfile.write(b'data: ' + json.dumps({**d, 'controle': ctl, 'manda': manda}, ensure_ascii=False, separators=(',', ':')).encode() + b'\n\n')
                 self.wfile.flush()
         except (OSError, ValueError):
             pass
@@ -572,13 +600,32 @@ class Pagina(BaseHTTPRequestHandler):
             return self.json({'erro': 'Não consegui gravar o pedido.'}, 500)
         self.json(atualizacao())
 
+    def sistema(self, d):
+        # Como em atualizar(): so um bilhete com uma de quatro palavras; quem age e o servico bc250-sistema (root).
+        acao = {k: k for k in ('verificar', 'atualizar', 'reiniciar', 'desligar')}[d['acao']]
+        s = sistema()
+        if not s['instalado']:
+            return self.json({'erro': 'Serviço não instalado.'}, 409)
+        if s['ocupado'] or atualizacao().get('estado') == 'instalando':
+            return self.json({'erro': 'A placa está ocupada com outro pedido. Espere terminar.'}, 409)
+        if acao in ('reiniciar', 'desligar') and s.get('risco') and d.get('mesmo_assim') is not True:
+            return self.json({'erro': 'A última atualização deu erro. Confira antes de reiniciar ou desligar.'}, 409)
+        try:
+            tmp = BILHETE.with_suffix('.tmp')
+            tmp.write_text(json.dumps({'acao': acao, 'quando': time.clock_gettime(time.CLOCK_BOOTTIME)}))
+            os.replace(tmp, BILHETE)
+        except OSError:
+            return self.json({'erro': 'Não consegui gravar o pedido.'}, 500)
+        print('pedido ao sistema:', acao, flush=True)
+        self.json(sistema())
+
     def do_POST(self):
         self.close_connection = True
         if not self.aceita():
             return None
-        if self.path not in ('/api/ventoinha', '/api/atualizacao'):
+        if self.path not in ('/api/ventoinha', '/api/atualizacao', '/api/sistema'):
             return self.json({'erro': 'nao existe'}, 404)
-        if not self.pode_controlar():
+        if not (self.pode_sistema() if self.path == '/api/sistema' else self.pode_controlar()):
             return self.json({'erro': 'Este aparelho só pode olhar.'}, 403)
         # contra pagina de terceiros: cabecalho proprio (exige permissao CORS, que nunca damos) e mesma origem
         orig = self.headers.get('Origin', '')
@@ -589,6 +636,8 @@ class Pagina(BaseHTTPRequestHandler):
             d = json.loads(self.rfile.read(n)) if 0 < n < 200 else {}
             if self.path == '/api/atualizacao':
                 return self.atualizar(d)
+            if self.path == '/api/sistema':
+                return self.sistema(d)
             pct = d['pct']
             if pct is not None and (type(pct) is not int or not 0 <= pct <= 100):
                 raise ValueError

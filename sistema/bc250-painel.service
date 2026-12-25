@@ -10,6 +10,7 @@ EnvironmentFile=-/etc/bc250-painel.conf
 Environment=PYTHONUNBUFFERED=1 PAINEL_WEB=/usr/local/lib/bc250-painel/web
 ExecStart=/usr/bin/python3 -B /usr/local/lib/bc250-painel/servidor/painel.py
 StateDirectory=bc250-painel
+RuntimeDirectory=bc250-painel
 Restart=on-failure
 RestartSec=5
 MemoryMax=200M

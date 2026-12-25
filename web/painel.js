@@ -88,7 +88,7 @@ function blocos(d) {
   $('#proc tbody').innerHTML = d.topo.slice(0, TELA ? 6 : 7).map(x => `<tr><td>${esc(x.nome)}${x.n > 1 ? ` <span class="nota">×${x.n}</span>` : ''}<td>${n(x.cpu)}%<td>${byt(x.mem)}</tr>`).join('');
   const ia = d.ia || {}, semIA = !ia.ligado && d.servicos?.find(s => s.id == 'bc250-ia.service')?.estado == 'ausente';
   $('#ia').hidden = $('#c-ia h2').hidden = semIA;   // quem nao roda IA na placa nao ve esse bloco
-  versao(d);
+  versao(d); sis(d);
   $('#ia').innerHTML = !ia.ligado ? `<p class="nota">${IC.off}Desligado</p>` : ia.metricas
     ? `<p class="num">${n(ia.ger_s, 1)}<small>tokens/s na última resposta</small></p><p class="nota">${ia.ativos ? 'Respondendo agora.' : 'Esperando pedido.'} ${n(ia.gerados)} tokens desde que ligou.</p>`
     : `<p>${IC.ok}Respondendo</p>`;
@@ -151,6 +151,53 @@ async function pede(acao) {
 }
 $('#ver-bt').addEventListener('click', e => pede(e.target.dataset.acao));
 $('#ver-auto').addEventListener('change', e => pede(e.target.checked ? 'ligar' : 'desligar'));
+
+/* ---------- sistema: atualizar o Linux, reiniciar e desligar ---------- */
+let ordem = false, aviso = '', saindo = null;   // saindo: pedi para reiniciar ou desligar, entao perder o contato e esperado
+const pl = (q, um, varios) => `${n(q)} ${q == 1 ? um : varios}`;
+function sis(d) {
+  const s = d.sistema || {}, oc = ordem || s.ocupado, ha = s.n > 0 && s.estado != 'pronto', pode = d.manda && s.instalado;
+  saindo = ['reiniciando', 'desligando'].includes(s.estado) ? s.estado : null;
+  $('#sis-bt').hidden = !s.pacman; $('#sis-lista').hidden = !ha || !pode;
+  for (const e of ['#sis-bt', '#sis-rei', '#sis-des']) $(e).disabled = !pode || oc;
+  $('#sis-bt').textContent = ha ? `Atualizar ${pl(s.n, 'pacote', 'pacotes')}` : 'Procurar atualizações'; $('#sis-bt').dataset.acao = ha ? 'atualizar' : 'verificar';
+  $('#sis-rei').classList.toggle('leve', !s.reiniciar);
+  $('#sis-msg').textContent = aviso || (!d.manda ? 'Atualizar, reiniciar e desligar: só pelo monitor da placa ou pelo Tailscale do dono.' : !s.instalado ? 'Serviço não instalado.'
+    : s.texto || (ordem || s.pedido ? 'Enviando o pedido…' : ha ? `${pl(s.n, 'atualização disponível', 'atualizações disponíveis')}${s.delicados ? `, ${pl(s.delicados, 'mexe', 'mexem')} na partida ou na GPU` : ''}.`
+    : s.estado == 'em-dia' ? `Linux em dia. Conferido em ${new Date(s.quando * 1000).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'})}.` : 'Nada procurado desde que a placa ligou.'))
+    + (d.manda && !oc && s.risco && s.estado != 'erro' ? ' A última instalação deu erro: não reinicie antes de alguém conferir.' : d.manda && !oc && s.reiniciar && s.estado != 'pronto' ? ' Falta reiniciar para concluir a última atualização.' : '');
+}
+const diz = t => { aviso = t; setTimeout(() => { aviso = ''; }, 15000); };
+async function manda2(acao, mais) {
+  ordem = true; aviso = ''; if (ult) sis(ult);
+  try {
+    const r = await fetch('/api/sistema', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Painel': '1'}, body: JSON.stringify({acao, ...mais})}), j = await r.json();
+    if (r.ok) { if (ult) ult.sistema = j; } else diz(j.erro);
+  } catch { diz('Sem resposta da placa. Tente de novo.'); }
+  ordem = false; if (ult) sis(ult);
+}
+let aceito = null;
+function confirma(titulo, texto, botao, faz) { $('#conf-t').textContent = titulo; $('#conf-p').textContent = texto; $('#conf-sim').textContent = botao; aceito = faz; $('#conf').showModal(); }
+$('#conf-nao').addEventListener('click', () => $('#conf').close());
+$('#conf').addEventListener('close', () => { aceito = null; });
+$('#conf-sim').addEventListener('click', () => { const f = aceito; $('#conf').close(); f?.(); });
+$('#sis-bt').addEventListener('click', e => {
+  if (e.target.dataset.acao != 'atualizar') return manda2('verificar');
+  const s = ult.sistema;
+  confirma(`Atualizar ${pl(s.n, 'pacote', 'pacotes')}?`, (s.delicados ? 'Há pacotes que mexem na partida ou na GPU. Se a placa não voltar depois de reiniciar, alguém precisa estar perto dela para escolher outro kernel ou uma cópia do sistema na partida. ' : '')
+    + 'Pode levar vários minutos. Não desligue a placa durante a instalação. Ela não reinicia sozinha: você escolhe a hora.', 'Atualizar agora', () => manda2('atualizar'));
+});
+const risco = () => ult.sistema.risco ? 'ATENÇÃO: a última atualização deu erro e a placa pode não voltar. ' : '';
+$('#sis-rei').addEventListener('click', () => confirma('Reiniciar a placa?', risco() + 'O painel e tudo o que estiver rodando param e voltam em cerca de 2 minutos.', 'Reiniciar', () => manda2('reiniciar', {mesmo_assim: !!ult.sistema.risco})));
+$('#sis-des').addEventListener('click', () => confirma('Desligar a placa?', risco() + 'Não dá para ligar de novo pelo painel: alguém precisa ligar a placa no local.', 'Desligar', () => manda2('desligar', {mesmo_assim: !!ult.sistema.risco})));
+$('#sis-lista').addEventListener('click', async () => {
+  try {
+    const j = await fetch('/api/sistema').then(r => r.json());
+    $('#pac ul').innerHTML = [...j.pacotes].sort((a, b) => b[3] - a[3]).map(([nm, a, b, k]) => `<li><span>${k ? IC.av : ''}${esc(nm)}</span><span>${esc(a)} → ${esc(b)}</span></li>`).join('');
+    $('#pac').showModal();
+  } catch {}
+});
+$('#fecha-pac').addEventListener('click', () => $('#pac').close());
 
 /* ---------- graficos ---------- */
 let curto = [], longo = [], ult = null, per = TELA ? 3600 : 600, foco = null;
@@ -235,9 +282,9 @@ new ResizeObserver(desenha).observe($('main'));
 if (TELA) {
   const h = document.documentElement, ctl = $('#ctl'); let t1, t2;
   // com o mouse parado some o ponteiro (5 s) e fecha a janela esquecida aberta (2 min)
-  const mexeu = () => { h.classList.remove('parado'); clearTimeout(t1); clearTimeout(t2); t1 = setTimeout(() => h.classList.add('parado'), 5000); t2 = setTimeout(() => ctl.close(), 120000); };
+  const mexeu = () => { h.classList.remove('parado'); clearTimeout(t1); clearTimeout(t2); t1 = setTimeout(() => h.classList.add('parado'), 5000); t2 = setTimeout(() => document.querySelectorAll('dialog[open]').forEach(x => x.close()), 120000); };
   ['pointermove', 'pointerdown', 'keydown'].forEach(e => addEventListener(e, mexeu, {passive: true})); h.classList.add('parado');
-  ctl.append($('#vent'), $('#faixa'), $('#c-ver'));
+  ctl.append($('#vent'), $('#faixa'), $('#c-sis'), $('#c-ver'));
   $('#abre-ctl').hidden = false;
   $('#abre-ctl').addEventListener('click', () => { ctl.showModal(); mexeu(); });
   $('#fecha-ctl').addEventListener('click', () => ctl.close());
@@ -266,7 +313,7 @@ function liga() {
 }
 setInterval(() => {
   $('#hora').textContent = new Date().toLocaleTimeString('pt-BR', TELA ? {hour: '2-digit', minute: '2-digit'} : {});
-  if (Date.now() - visto > 10000 && visto) { document.body.classList.add('velho'); $('#saude').innerHTML = `${IC.cr}<b>Sem contato com a placa</b> desde ${hora(visto / 1000, 1)}. Tentando de novo…`; if ((Date.now() - visto) % 12000 < 1000 && fonte.readyState == 2) liga(); }
+  if (Date.now() - visto > 10000 && visto) { document.body.classList.add('velho'); $('#saude').innerHTML = saindo && Date.now() - visto < 300000 ? `${IC.off}<b>${saindo == 'desligando' ? 'Placa desligada.' : 'Reiniciando.'}</b> ${saindo == 'desligando' ? 'Para voltar, ligue no local.' : 'O painel volta sozinho em cerca de 2 minutos.'}` : `${IC.cr}<b>Sem contato com a placa</b> desde ${hora(visto / 1000, 1)}. Tentando de novo…`; if ((Date.now() - visto) % 12000 < 1000 && fonte.readyState == 2) liga(); }
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) liga(); });
 setInterval(historico, 3600e3);

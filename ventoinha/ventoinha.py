@@ -21,7 +21,10 @@ import sys
 import time
 from pathlib import Path
 
-MODULO = Path(__file__).resolve().parent / 'nct6687.ko'
+KERNEL = os.uname().release
+_P = Path(__file__).resolve().parent
+# o painel deixa um driver pronto por kernel; sem ele, vale o do compilar.sh
+MODULO = next((f for f in (_P / f'nct6687-{KERNEL}.ko', _P / 'nct6687.ko') if f.exists()), _P / 'nct6687.ko')
 CTL = Path('/run/bc250-ventoinha/ctl')
 MIN, MAX = 50, 100
 LIGA = {'gpu': 80, 'cpu': 86, 'mem': 84}     # a partir daqui, 100%
@@ -83,8 +86,10 @@ class Ventoinha:
     def disponivel(self):
         if not MODULO.exists():
             return 'driver não compilado'
+        if not os.path.isdir('/usr/lib/modules/' + KERNEL):   # sem isso nao daria para voltar ao automatico
+            return 'reinicie para concluir a atualização do Linux'
         v = subprocess.run(['modinfo', '-F', 'vermagic', str(MODULO)], capture_output=True, text=True).stdout.split()
-        if not v or v[0] != os.uname().release:
+        if not v or v[0] != KERNEL:
             return 'o kernel foi atualizado; rode ventoinha/compilar.sh de novo'
         return None
 

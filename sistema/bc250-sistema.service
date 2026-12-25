@@ -1,0 +1,16 @@
+[Unit]
+Description=BC-250 Monitor: atualiza o Linux, reinicia ou desliga (so com pedido no painel)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /usr/local/lib/bc250-painel/atualizar/sistema.py
+Environment=LC_ALL=C HOME=/root PYTHONUNBUFFERED=1
+RuntimeDirectory=bc250-sistema
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+StateDirectory=bc250-sistema
+StateDirectoryMode=0700
+# nunca interromper o pacman no meio
+TimeoutStartSec=infinity
+TimeoutStopSec=30min
+KillMode=mixed

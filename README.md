@@ -44,7 +44,7 @@ Para quem não usa IA. Você precisa do governor `cyan-skillfish-governor-smu`, 
 
 **Tela cheia no monitor da placa**, só para quem não usa interface gráfica: instale `cage`, `qt6-declarative` e `qt6-webengine` e rode `sudo ./instalar.sh tela`.
 
-**Depois de atualizar o kernel:** rode `ventoinha/compilar.sh` e `sudo ./instalar.sh` de novo. Até lá a ventoinha segue no automático.
+**Depois de atualizar o kernel pelo terminal:** rode `ventoinha/compilar.sh` e `sudo ./instalar.sh` de novo. Até lá a ventoinha segue no automático.
 
 **Remover:** `sudo ./instalar.sh desfazer`.
 
@@ -70,6 +70,16 @@ No fim da página do painel há o botão **Procurar atualização** e a chave **
 - Não atualiza o driver da ventoinha, o leitor das memórias nem o aplicativo do computador. Se for preciso, o [CHANGELOG](CHANGELOG.md) avisa.
 - Ligar a atualização automática é confiar no autor para instalar programas como administrador na sua placa. Na dúvida, deixe desligada.
 
+## Atualizar o Linux, reiniciar e desligar
+
+Em **Sistema Linux**, no fim da página ou no botão **Controles** do monitor.
+
+- **Procurar atualizações** mostra a lista sem instalar nada. **Atualizar** roda `pacman -Syu` completo. Precisa do pacote `pacman-contrib`. Em outros sistemas aparecem só **Reiniciar** e **Desligar**.
+- **Kernel, systemd ou Limine na lista?** Atualize com alguém perto da placa. Se ela não voltar, é preciso escolher outro kernel ou uma cópia do sistema na partida. O painel não faz cópia: no CachyOS com Btrfs, quem faz é o `snap-pac`.
+- Pacotes do AUR não são atualizados.
+- **Desligou, só liga no local.** O painel não consegue ligar a placa.
+- **Quem pode:** o monitor da placa e as contas do Tailscale em `PAINEL_DONOS`. A rede de casa só com `PAINEL_CASA_SISTEMA=sim`, porque nela não há senha.
+
 ## Você roda IA na placa?
 
 - **Sim:** com um servidor compatível com llama.cpp em `127.0.0.1:8080`, iniciado com `--metrics`, o painel mostra os tokens por segundo. Outro endereço: `PAINEL_IA=http://127.0.0.1:PORTA` em `/etc/bc250-painel.conf`. O painel lê só `/health` e `/metrics`, nunca as conversas.
@@ -81,7 +91,7 @@ No fim da página do painel há o botão **Procurar atualização** e a chave **
 - **Monitor da placa:** quem estiver no mouse e teclado pode controlar pelo botão **Controles**. Para deixar só olhando: `PAINEL_TELA_CONTROLA=nao`.
 - **De fora:** `tailscale serve --bg --https=443 8090`. Em `PAINEL_DONOS`, liste as contas que podem controlar a ventoinha.
 - **Não abra a porta 8090 para a internet.** O painel não tem senha.
-- Ele mostra o nome dos programas, nunca os argumentos. Nenhum dado da placa é enviado para fora. A única conexão é com o GitHub, e só quando você procura atualização ou liga a automática.
+- Ele mostra o nome dos programas, nunca os argumentos. Nenhum dado da placa é enviado para fora. As únicas conexões são com o GitHub, quando você procura atualização do painel ou liga a automática, e com os servidores do seu Linux, quando você procura atualização do sistema.
 
 ## Proteções da ventoinha
 
@@ -95,6 +105,7 @@ Nunca abaixo de 50%. Programada para ir a 100% com GPU em 80 °C, CPU em 86 °C 
 | `bc250-memorias` | root, sem rede | lê as memórias a cada 5 s |
 | `bc250-ventoinha` | root, sem rede | controla a ventoinha só quando alguém pede |
 | `bc250-atualizar` | root | procura e instala versões assinadas, só quando você pede ou liga |
+| `bc250-sistema` | root | atualiza o Linux, reinicia ou desliga, só quando você pede |
 | `bc250-tela` | sem privilégio | opcional: tela cheia com cage e Qt WebEngine |
 
 Só a biblioteca padrão do Python, sem dependência de JavaScript.
@@ -131,6 +142,7 @@ sudo ./instalar.sh        # then open http://BOARD-IP:8090
 - Fullscreen kiosk on the board's own monitor (headless setups only): install `cage`, `qt6-declarative`, `qt6-webengine`, then `sudo ./instalar.sh tela`.
 - **Tray icon and desktop widget** for your PC: run `desktop/instalar-windows.bat` (needs Python 3; not yet tested on real Windows) or `desktop/instalar.sh`.
 - **Updates:** a button and an off-by-default auto-update switch at the bottom of the dashboard. Only signed releases are installed, with automatic rollback.
+- **Linux updates, reboot and power off** from the dashboard (updates need `pacman` and `pacman-contrib`). Allowed only on the board's own monitor and for Tailscale accounts listed in `PAINEL_DONOS`; set `PAINEL_CASA_SISTEMA=sim` to allow your LAN. Have someone near the board for kernel updates; it cannot be powered on remotely.
 - **Using an AI coding agent?** Point it at `AGENTS.md` and ask it to explain each `sudo` command before running it.
 - Uninstall: `sudo ./instalar.sh desfazer`. After a kernel update, run `ventoinha/compilar.sh` and `sudo ./instalar.sh` again.
 - **There is no password.** Anyone on your LAN can view it and change the fan speed (50–100%). Set `PAINEL_CASA_CONTROLA=nao` in `/etc/bc250-painel.conf` for view-only. Never expose port 8090 to the internet; use Tailscale instead.

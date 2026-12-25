@@ -1,5 +1,12 @@
 # Versões
 
+## 1.3.0 (25/12/2026)
+
+- **Atualizar o Linux pelo painel** (Arch, CachyOS e outros com `pacman`): procurar, ver a lista e instalar, com o andamento na tela. Pacotes que mexem na partida ou na GPU vêm marcados. A placa nunca reinicia sozinha.
+- **Botões Reiniciar e Desligar**, com confirmação.
+- Esses botões só funcionam no monitor da placa e nas contas do Tailscale escritas em `PAINEL_DONOS`. Para liberar também a rede de casa: `PAINEL_CASA_SISTEMA=sim` em `/etc/bc250-painel.conf`.
+- **Driver da ventoinha:** recompilado sozinho quando o kernel muda pelo painel. Para isso, rode uma vez `ventoinha/compilar.sh` e `sudo ./instalar.sh` desta versão.
+
 ## 1.2.0 (24/12/2026)
 
 - **Monitor da placa:** o ponteiro do mouse aparece quando você mexe e some depois de 5 segundos parado. Antes ficava sempre escondido.

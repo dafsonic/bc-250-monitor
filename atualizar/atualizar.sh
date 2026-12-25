@@ -5,7 +5,7 @@
 set -uo pipefail; export LC_ALL=C HOME=/nonexistent GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
 REPO=${BC250_REPO:-https://github.com/dafsonic/bc-250-monitor}
 D=/usr/local/lib/bc250-painel; P=/var/lib/bc250-painel; R=/run/bc250-atualizar; F=/var/lib/bc250-atualizar
-US="bc250-memorias bc250-ventoinha bc250-painel bc250-tela bc250-atualizar"
+US="bc250-memorias bc250-ventoinha bc250-painel bc250-tela bc250-atualizar bc250-sistema"
 TMP=
 estado(){ # estado NOME [versao] [mensagem fixa]
  printf '{"estado":"%s","nova":"%s","texto":"%s","quando":%s}\n' "$1" "${2:-}" "${3:-}" "$(date +%s)" > $R/estado.tmp && chmod 644 $R/estado.tmp && mv $R/estado.tmp $R/estado.json; echo "$1 ${2:-} ${3:-}"; }
