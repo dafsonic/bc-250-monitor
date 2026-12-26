@@ -1,5 +1,10 @@
 # Versões
 
+## 1.5.0 (26/12/2026)
+
+- **Uso da GPU visível no desenho da placa:** os quadradinhos dos núcleos agora acendem como um medidor, com a porcentagem escrita embaixo. É o uso total: o driver não informa o uso de cada núcleo, então os acesos não apontam núcleos específicos.
+- A temperatura no meio do chip agora aparece com °C, para não ser confundida com porcentagem.
+
 ## 1.4.0 (26/12/2026)
 
 - **Temas:** Escuro, Claro e **Foto da placa**, com cada temperatura em cima do chip real e um brilho laranja que cresce com o calor. A escolha fica guardada em cada aparelho.

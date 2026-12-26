@@ -40,11 +40,12 @@ function placa(d) {
   let o = `<rect x="-200" y="6" width="1500" height="484" rx="6" fill="var(--q2)"/>`;
   m.nomes.forEach(k => { const x = X(POS[k][0]), y = Y(POS[k][1]); o += `<path d="M${x} ${y}L${cx + (x - cx) * .5} ${cy + (y - cy) * .4}" stroke="var(--eixo)" stroke-width="9" stroke-linecap="round"/>`; });
   o += `<rect x="${cx - 88}" y="${cy - 72}" width="176" height="144" rx="8" fill="var(--chip)" stroke="var(--eixo)"/>`;
+  const tot = g.nucleos ?? 40, acesos = Math.round(tot * (g.uso || 0) / 100);      // medidor do uso total: o driver nao informa nucleo por nucleo
   for (let i = 0; i < 40; i++) {
-    const lig = i < (g.nucleos ?? 40), x = cx - 77 + (i % 10) * 15.6, y = cy - 60 + (i / 10 | 0) * 15.6;
-    o += `<rect x="${x}" y="${y}" width="13.6" height="13.6" rx="3" fill="${lig ? 'var(--s1)' : 'none'}" stroke="${lig ? 'none' : 'var(--eixo)'}" opacity="${lig ? .3 + .7 * (g.uso || 0) / 100 : 1}"/>`;
+    const lig = i < tot, x = cx - 77 + (i % 10) * 15.6, y = cy - 60 + (i / 10 | 0) * 15.6;
+    o += `<rect x="${x}" y="${y}" width="13.6" height="13.6" rx="3" fill="${lig ? 'var(--s1)' : 'none'}" stroke="${lig ? 'none' : 'var(--eixo)'}" opacity="${lig && i >= acesos ? .22 : 1}"/>`;
   }
-  o += `<text x="${cx}" y="${cy + 36}" font-size="30">${n(g.temp)}°</text><text class="m" x="${cx}" y="${cy + 58}" font-size="14">${g.nucleos ? g.nucleos + ' núcleos da GPU' : 'GPU'}</text>`;
+  o += `<text x="${cx}" y="${cy + 36}" font-size="27">${n(g.temp)} °C</text><title>Uso total da GPU. Os quadradinhos acesos são um medidor, não núcleos específicos.</title><text class="m" x="${cx}" y="${cy + 58}" font-size="14">${g.nucleos ? g.nucleos + ' núcleos, ' : 'GPU, '}${n(g.uso)}% em uso</text>`;
   m.nomes.forEach((k, i) => {
     const x = X(POS[k][0]), y = Y(POS[k][1]) + (POS[k][1] > 4900 ? 3 : 0), v = m.chips?.[i], c = VAR[nivel(v, 70, 80)];
     o += `<g><title>${k}: ${v == null ? 'sem leitura' : v + ' °C'}</title><rect x="${x - 40}" y="${y - 40}" width="80" height="80" rx="7" fill="${v == null ? 'var(--q)' : `color-mix(in srgb,${c} 34%,var(--chip))`}" stroke="${c}" stroke-width="2.5"/>`
