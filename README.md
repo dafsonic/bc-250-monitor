@@ -52,6 +52,8 @@ Para quem não usa IA. Você precisa do governor `cyan-skillfish-governor-smu`, 
 
 Escolha em **Aparência**, no fim da página ou no botão **Controles** do monitor: **Escuro**, **Claro** ou **Foto da placa**.
 
+Nos temas Escuro e Claro, os quadradinhos no meio da placa são um medidor do **uso total da GPU**. O driver não informa o uso de cada núcleo.
+
 <img src="docs/tela.png" width="49%" alt="Tema escuro"> <img src="docs/tela-claro.png" width="49%" alt="Tema claro">
 
 O projeto traz a foto do verso, com as 8 memórias. Para ver também a frente, coloque uma foto sua, de cima e sem dissipador, em `web/frente.jpg` e rode `sudo ./instalar.sh`. As posições foram marcadas numa imagem de 1900 × 878 pixels: ajuste os números em `fotos()`, no `web/painel.js`.
