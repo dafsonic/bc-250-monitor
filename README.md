@@ -97,6 +97,20 @@ Em **Sistema Linux**, no fim da página ou no botão **Controles** do monitor.
 - **Sim:** com um servidor compatível com llama.cpp em `127.0.0.1:8080`, iniciado com `--metrics`, o painel mostra os tokens por segundo. Outro endereço: `PAINEL_IA=http://127.0.0.1:PORTA` em `/etc/bc250-painel.conf`. O painel lê só `/health` e `/metrics`, nunca as conversas.
 - **Não:** não precisa fazer nada. O bloco de IA fica escondido.
 
+## Atalhos para outros programas da placa
+
+Para ter um botão no alto do painel, crie `/etc/bc250-painel-atalhos.json`:
+
+```json
+[{"nome": "Meu programa", "local": "http://127.0.0.1:3000/", "url": "https://nome-da-placa.sua-rede.ts.net:8443/", "icone": "data:image/svg+xml;base64,..."}]
+```
+
+- `local`: endereço usado no monitor da placa. Precisa começar com `http://127.0.0.1:PORTA`.
+- `url`: endereço usado nos outros aparelhos. Sem ele, o botão só aparece no monitor da placa, e vice-versa.
+- `icone`: opcional, uma imagem pequena no formato `data:image/...`.
+
+Até 6 atalhos. Basta recarregar a página. Aparelhos que só podem olhar não veem os atalhos. Quem estiver no mouse e teclado da placa abre o programa sem senha, a não ser que o próprio programa peça.
+
 ## Quem acessa
 
 - **Rede local:** qualquer aparelho vê o painel **e pode mexer na ventoinha**. Para deixar só olhando, use `PAINEL_CASA_CONTROLA=nao` em `/etc/bc250-painel.conf` e reinicie o serviço `bc250-painel`. Se você usa `ufw`, o instalador abre a porta 8090 só para a sua rede.
@@ -156,6 +170,7 @@ sudo ./instalar.sh        # then open http://BOARD-IP:8090
 - **Updates:** a button and an off-by-default auto-update switch at the bottom of the dashboard. Only signed releases are installed, with automatic rollback.
 - **Linux updates, reboot and power off** from the dashboard (updates need `pacman` and `pacman-contrib`). Allowed only on the board's own monitor and for Tailscale accounts listed in `PAINEL_DONOS`; set `PAINEL_CASA_SISTEMA=sim` to allow your LAN. Have someone near the board for kernel updates; it cannot be powered on remotely.
 - **Using an AI coding agent?** Point it at `AGENTS.md` and ask it to explain each `sudo` command before running it.
+- **Shortcuts** to other apps on the board: list them in `/etc/bc250-painel-atalhos.json` (`nome`, `local`, `url`, `icone`; see the Portuguese section for an example).
 - Uninstall: `sudo ./instalar.sh desfazer`. After a kernel update, run `ventoinha/compilar.sh` and `sudo ./instalar.sh` again.
 - **There is no password.** Anyone on your LAN can view it and change the fan speed (50–100%). Set `PAINEL_CASA_CONTROLA=nao` in `/etc/bc250-painel.conf` for view-only. Never expose port 8090 to the internet; use Tailscale instead.
 - **Contact:** open a [GitHub issue](https://github.com/dafsonic/bc-250-monitor/issues).

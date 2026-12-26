@@ -93,6 +93,7 @@ dialog::backdrop{background:#000a}.rola{overflow:auto;max-height:70vh;margin-top
 figcaption{font-size:14px;color:var(--t2);margin-top:4px}figure[hidden]{display:none!important}
 @media(min-width:760px){#fotos{grid-template-columns:minmax(0,.62fr) minmax(0,1fr)}#fotos:has(figure[hidden]){grid-template-columns:minmax(0,560px);justify-content:center}}
 @media(min-width:1180px){:root[data-tema=foto]:not(.tela) #c-placa{grid-column:1/-1;order:-1}:root[data-tema=foto]:not(.tela) :is(#c-gpu,#c-ar){grid-column:span 6}}
+#atalhos{display:inline-flex;gap:8px;align-self:center;margin:-8px 0}#atalhos[hidden]{display:none}#atalhos a{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 14px 4px 6px;border-radius:8px;background:var(--q2);color:var(--t);text-decoration:none;white-space:nowrap}#atalhos a:hover{filter:brightness(1.2)}#atalhos img{width:28px;height:28px;border-radius:6px}@media(max-width:759px){#topo-dir{flex-wrap:wrap}#atalhos{margin:0;min-height:44px;order:3}#atalhos a{min-height:44px}}
 /* Modo tela: tudo de uma vez em 1920x1080, para ler de longe e sem rolagem */
 .tela.parado,.tela.parado *{cursor:none!important}
 .tela{overflow:hidden;font-size:17px}
@@ -116,3 +117,4 @@ figcaption{font-size:14px;color:var(--t2);margin-top:4px}figure[hidden]{display:
 .tela #fotos{flex:1;min-height:0;margin:6px 0 0;gap:14px;grid-template-columns:33vh minmax(0,1fr)}.tela #fotos:has(figure[hidden]){grid-template-columns:33vh}.tela #fotos[hidden]{display:none}.tela #fotos figure{height:100%;min-height:0;display:flex;flex-direction:column;justify-content:center}
 .tela #leg-mem{margin-top:4px}
 @media(prefers-reduced-motion:no-preference){.medidor i,#fios i{transition:width .6s,height .6s}.tela .medidor i,.tela #fios i{transition:none}}
+.tela #atalhos{font-size:17px}

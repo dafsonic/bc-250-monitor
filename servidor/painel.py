@@ -40,6 +40,8 @@ CASA_SISTEMA = os.environ.get('PAINEL_CASA_SISTEMA', 'nao').lower() == 'sim'
 # 'nao' = quem esta no teclado e mouse da propria placa so olha
 TELA_CONTROLA = os.environ.get('PAINEL_TELA_CONTROLA', 'sim').lower() == 'sim'
 REDES = [ipaddress.ip_network(x) for x in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')]
+# Atalhos para outros programas da placa: lista em JSON (veja o README). Sem o arquivo, nada aparece.
+ATALHOS = os.environ.get('PAINEL_ATALHOS', '/etc/bc250-painel-atalhos.json')
 CHIPS = ['U27', 'U29', 'U31', 'U33', 'U43', 'U41', 'U39', 'U37']
 SERVICOS = [
     ('bc250-nucleos.service', 'Núcleos da GPU', 'libera 40 no boot e confere'),
@@ -65,6 +67,23 @@ def ler(caminho, padrao=None):
 
 
 VERSAO = ler(Path(__file__).resolve().parent.parent / 'VERSION', '?')
+
+
+def atalhos(tela):
+    """[{'nome','url','icone'}]: 'local' (só no monitor da placa) ou 'url' (nos outros aparelhos). Entrada estranha é ignorada."""
+    try:
+        with open(ATALHOS) as f:
+            itens = json.load(f)
+        r = []
+        for x in itens[:6]:
+            url = x.get('local' if tela else 'url') or ''
+            if isinstance(url, str) and re.match(r'http://127\.0\.0\.1:\d+(/|$)' if tela else r'https?://', url):
+                ic = str(x.get('icone') or '')
+                r.append({'nome': str(x.get('nome') or 'Atalho')[:24], 'url': url,
+                          'icone': ic if ic.startswith('data:image/') and len(ic) < 60000 else ''})
+        return r
+    except (OSError, ValueError, AttributeError, TypeError, KeyError):
+        return []
 
 
 def atualizacao():
@@ -535,6 +554,10 @@ class Pagina(BaseHTTPRequestHandler):
         quem = (self.headers.get('Tailscale-User-Login') or '').lower()
         return self.origem() == 'local' and bool(quem) and (not DONOS or quem in DONOS)
 
+    def na_tela(self):
+        return self.origem() == 'local' and self.headers.get('Host') in (f'127.0.0.1:{PORTA}', f'localhost:{PORTA}') and not any(
+            k.lower().startswith(('x-forwarded', 'tailscale-', 'forwarded', 'via')) for k in self.headers.keys())
+
     def pode_sistema(self):
         # Atualizar, reiniciar e desligar: monitor da placa ou conta do Tailscale escrita em PAINEL_DONOS.
         if not self.pode_controlar():
@@ -553,6 +576,8 @@ class Pagina(BaseHTTPRequestHandler):
             longo = 'longo' in self.path
             dados = list(C.longo if longo else C.curto)
             return self.json({'campos': ('t',) + C.CURVAS, 'linhas': dados})
+        if p == '/api/atalhos':
+            return self.json(atalhos(self.na_tela()) if self.pode_controlar() else [])
         if p == '/api/sistema':
             return self.json(sistema(True)) if self.pode_sistema() else self.json({'erro': 'Este aparelho só pode olhar.'}, 403)
         if p == '/api/fluxo':

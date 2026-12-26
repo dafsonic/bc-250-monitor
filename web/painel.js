@@ -337,6 +337,16 @@ if (TELA) {
   $('#fecha-ctl').addEventListener('click', () => ctl.close());
 }
 
+/* ---------- atalhos para outros programas da placa ---------- */
+fetch('/api/atalhos').then(r => r.json()).then(l => {
+  $('#atalhos').hidden = !l.length;
+  $('#atalhos').replaceChildren(...l.map(x => {
+    const a = document.createElement('a'); a.href = x.url; a.title = 'Abrir ' + x.nome; if (!TELA) { a.target = '_blank'; a.rel = 'noopener'; }
+    if (x.icone) { const i = new Image(); i.src = x.icone; i.alt = ''; a.append(i); }
+    a.append(x.nome); return a;
+  }));
+}).catch(() => {});
+
 /* ---------- dados ao vivo ---------- */
 let visto = 0;
 function chegou(d) {

@@ -1,5 +1,10 @@
 # Versões
 
+## 1.6.0 (26/12/2026)
+
+- **Atalhos:** botões no alto do painel para abrir outros programas que rodam na placa, com nome e ícone seus. São escolhidos em `/etc/bc250-painel-atalhos.json` (veja o README). Sem esse arquivo, nada muda.
+- No monitor da placa, o programa abre na mesma tela, com o botão **Voltar ao monitor**. Depois de 5 minutos sem uso, a tela volta sozinha ao painel. Só abrem endereços da própria placa.
+
 ## 1.5.0 (26/12/2026)
 
 - **Uso da GPU visível no desenho da placa:** os quadradinhos dos núcleos agora acendem como um medidor, com a porcentagem escrita embaixo. É o uso total: o driver não informa o uso de cada núcleo, então os acesos não apontam núcleos específicos.
