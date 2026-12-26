@@ -112,11 +112,12 @@ def gpu_metrics(placa):
         tam, fmt, rev = struct.unpack_from('<HBB', b, 0)
         if (fmt, rev) != (2, 2):
             return {}
-        gfx, _soc, *nucleos = struct.unpack_from('<10H', b, 4)
+        gfx, soc, *nucleos = struct.unpack_from('<10H', b, 4)
+        l3 = [v for v in struct.unpack_from('<2H', b, 24) if v not in (0, 0xffff)]
         uso, = struct.unpack_from('<H', b, 28)
         clk, _soc, mem = struct.unpack_from('<3H', b, 64)
         bom = lambda v, d: round(v / d, 1) if v != 0xffff else None
-        return {'temp': bom(gfx, 100), 'uso': bom(uso, 100), 'mhz': clk, 'mem_mhz': mem,
+        return {'temp': bom(gfx, 100), 'soc': bom(soc, 100), 'l3': bom(max(l3), 100) if l3 else None, 'uso': bom(uso, 100), 'mhz': clk, 'mem_mhz': mem,
                 'nucleos_c': [bom(v, 100) for v in nucleos if v != 0xffff]}
     except (OSError, struct.error):
         return {}
@@ -435,6 +436,7 @@ class Coletor:
                     'mem': {**mem, 'nomes': CHIPS},
                     'ram': {'total': m['MemTotal'], 'livre': m['MemAvailable'], 'cache': m['Cached'], 'swap': m['SwapTotal'] - m['SwapFree'], 'swap_total': m['SwapTotal']},
                     'placa': placa_t, 'nvme_c': num(f'{nv}/temp1_input', 1000) if nv else None,
+                    'nvme2_c': (num(f'{nv}/temp3_input', 1000) or num(f'{nv}/temp2_input', 1000)) if nv else None,
                     'fan': {'rpm': fans, 'pwm': pw[1] if len(pw) > 1 else None},
                     'watts': watts, 'wh': round(self.wh, 1), 'rede': rede, 'wifi': int(wifi[1]) if wifi else None, 'disco': disco, 'topo': topo,
                     **{k: v for k, v in self.lento.items()},
@@ -460,7 +462,8 @@ class Coletor:
 
     @staticmethod
     def temps_placa(nct):
-        """Termistores soldados na placa. Os dois drivers (nct6683 e nct6687) dao nomes diferentes as mesmas entradas."""
+        """Termistores soldados na placa. Os dois drivers (nct6683 e nct6687) dao nomes diferentes as mesmas entradas.
+        No desenho da comunidade ficam lado a lado, perto do chip de sensores: nenhum mede os reguladores (VRM)."""
         if not nct:
             return []
         out = []
@@ -468,7 +471,7 @@ class Coletor:
             v, r = num(f, 1000), ler(f.replace('_input', '_label')) or ''
             i = re.search(r'temp(\d+)_', f)[1]
             if v and 5 < v < 125 and 'TSI' not in r and not r.upper().startswith('CPU'):
-                nome = {'Thermistor 14': 'Placa', 'Thermistor 15': 'Reguladores', 'System': 'Placa', 'VRM MOS': 'Reguladores'}.get(r, r or 'Sensor ' + i)
+                nome = {'Thermistor 14': 'Placa 1', 'Thermistor 15': 'Placa 2', 'System': 'Placa 1', 'VRM MOS': 'Placa 2'}.get(r, r or 'Sensor ' + i)
                 out.append({'nome': nome, 'c': v})
         return out[:4]
 
@@ -476,7 +479,7 @@ class Coletor:
 C = Coletor()
 VISTAS = threading.BoundedSemaphore(24)
 TIPOS = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-         '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png'}
+         '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg'}
 
 
 class Pagina(BaseHTTPRequestHandler):

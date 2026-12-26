@@ -27,7 +27,11 @@
   </section>
 
   <section id="c-placa" class="q">
-    <div class="tit"><h2>Memórias</h2><p id="mem-res"></p></div>
+    <div class="tit"><h2 id="mem-t">Memórias</h2><p id="mem-res"></p></div>
+    <div id="fotos" hidden>
+      <figure><svg id="f-verso" viewBox="296 2 370 422" role="img" aria-label="Foto do verso da placa com a temperatura de cada memória no lugar"><image href="" x="296" y="2" width="370" height="422"/><g></g></svg><figcaption>Verso: memórias</figcaption></figure>
+      <figure id="f-f"><svg id="f-frente" viewBox="0 0 1900 878" role="img" aria-label="Foto da frente da placa com as temperaturas do chip, do NVMe e da placa no lugar"><image href="" width="1900" height="878"/><g></g></svg><figcaption>Frente: chip, NVMe e sensores da placa</figcaption></figure>
+    </div>
     <svg id="placa" viewBox="228 -4 482 432" role="img" aria-label="Temperatura das oito memórias na posição real, vista de trás da placa"></svg>
     <ul class="legenda" id="leg-mem"><li><i class="k ok"></i>até 69 °C</li><li><i class="k av"></i>70 a 79 °C</li><li><i class="k cr"></i>80 °C ou mais</li></ul>
   </section>
@@ -62,6 +66,10 @@
   <section id="c-disco" class="q"><h2>Espaço em disco</h2><div id="discos"></div><h2 class="sub">Memória RAM</h2><div id="ram"></div></section>
   <section id="c-proc" class="q"><h2>Programas</h2><table id="proc"><thead><tr><th>Nome<th>CPU<th>RAM</tr></thead><tbody></tbody></table></section>
   <section id="c-ia" class="q"><h2>Servidor de IA</h2><div id="ia"></div><h2 class="sub">Rede</h2><dl id="rede-dl"></dl><h2 class="sub" id="partidas-t">Últimas partidas</h2><ul id="partidas"></ul></section>
+  <section id="c-tema" class="q">
+    <h2>Aparência</h2>
+    <div class="botoes" role="group" aria-label="Tema"><button type="button" class="leve" data-tema-bt="escuro">Escuro</button><button type="button" class="leve" data-tema-bt="claro">Claro</button><button type="button" class="leve" data-tema-bt="foto">Foto da placa</button></div>
+  </section>
   <section id="c-sis" class="q">
     <div><h2>Sistema Linux</h2><p class="nota" id="sis-msg" role="status"></p></div>
     <div class="botoes"><button id="sis-lista" class="leve" type="button" hidden>Ver lista</button><button id="sis-bt" class="leve" type="button">Procurar atualizações</button>

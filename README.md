@@ -1,10 +1,10 @@
 # BC-250 Monitor
 
-Painel web ao vivo para a AMD/ASRock BC-250 no Linux. Mostra a temperatura das **8 memórias GDDR6 na posição real da placa**, GPU, processador, reguladores, NVMe, consumo do chip, rede, discos, serviços e programas, e permite controlar a ventoinha. Funciona no celular, no computador e em tela cheia num monitor ligado à placa.
+Painel web ao vivo para a AMD/ASRock BC-250 no Linux. Mostra a temperatura das **8 memórias GDDR6 na posição real da placa**, GPU, processador, SoC, NVMe, consumo do chip, rede, discos, serviços e programas, e permite controlar a ventoinha. Funciona no celular, no computador e em tela cheia num monitor ligado à placa.
 
 *[English below](#english)*
 
-![BC-250 Monitor em tela cheia, com dados de exemplo](docs/tela.png)
+![BC-250 Monitor em tela cheia, com as temperaturas sobre a foto da placa](docs/tela-foto.png)
 
 <img src="docs/celular.png" width="300" alt="O painel no celular">
 
@@ -47,6 +47,16 @@ Para quem não usa IA. Você precisa do governor `cyan-skillfish-governor-smu`, 
 **Depois de atualizar o kernel pelo terminal:** rode `ventoinha/compilar.sh` e `sudo ./instalar.sh` de novo. Até lá a ventoinha segue no automático.
 
 **Remover:** `sudo ./instalar.sh desfazer`.
+
+## Temas
+
+Escolha em **Aparência**, no fim da página ou no botão **Controles** do monitor: **Escuro**, **Claro** ou **Foto da placa**.
+
+<img src="docs/tela.png" width="49%" alt="Tema escuro"> <img src="docs/tela-claro.png" width="49%" alt="Tema claro">
+
+O projeto traz a foto do verso, com as 8 memórias. Para ver também a frente, coloque uma foto sua, de cima e sem dissipador, em `web/frente.jpg` e rode `sudo ./instalar.sh`. As posições foram marcadas numa imagem de 1900 × 878 pixels: ajuste os números em `fotos()`, no `web/painel.js`.
+
+**Não há sensor nos reguladores de tensão (VRM).** Os dois sensores da placa ficam juntos, longe deles.
 
 ## Bandeja e widget no computador
 
@@ -125,7 +135,7 @@ Os dois são baixados na instalação, em versões fixadas, e não estão neste 
 
 ## English
 
-Live web dashboard for the AMD/ASRock BC-250 on Linux: temperatures of the **8 GDDR6 chips at their real board positions**, GPU, CPU, VRM, NVMe, chip power, network, disks, services, processes, and manual fan control. The interface is in Portuguese.
+Live web dashboard for the AMD/ASRock BC-250 on Linux: temperatures of the **8 GDDR6 chips at their real board positions**, GPU, CPU, SoC, NVMe, chip power, network, disks, services, processes, and manual fan control. The interface is in Portuguese.
 
 **Use at your own risk.** Tested on **one board only** (BIOS P3.00, CachyOS, kernel 7.3.9, GPU at 1000–1500 MHz). Reading memory temperatures loads a small temporary community payload into the SMU; it is gone after power-off. Do not run it alongside another SMU memory reader.
 

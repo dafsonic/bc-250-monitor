@@ -2,3 +2,5 @@ ventoinha/fonte/
 *.ko
 memorias/leitor/
 __pycache__/
+# foto da comunidade sem licenca aberta: so no painel de quem baixou, nunca no repositorio
+web/frente.jpg

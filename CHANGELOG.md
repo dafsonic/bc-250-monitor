@@ -1,5 +1,11 @@
 # Versões
 
+## 1.4.0 (26/12/2026)
+
+- **Temas:** Escuro, Claro e **Foto da placa**, com cada temperatura em cima do chip real e um brilho laranja que cresce com o calor. A escolha fica guardada em cada aparelho.
+- **Sensores novos:** SoC, cache L3 e o segundo sensor do NVMe.
+- **Correção:** o sensor chamado de "Reguladores" agora é "Placa 2". Pelo desenho da placa, os dois sensores ficam lado a lado e nenhum mede os reguladores de tensão (VRM).
+
 ## 1.3.0 (25/12/2026)
 
 - **Atualizar o Linux pelo painel** (Arch, CachyOS e outros com `pacman`): procurar, ver a lista e instalar, com o andamento na tela. Pacotes que mexem na partida ou na GPU vêm marcados. A placa nunca reinicia sozinha.

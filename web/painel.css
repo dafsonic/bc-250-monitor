@@ -1,5 +1,7 @@
 :root{color-scheme:dark;--fundo:#0b0b0b;--q:#191919;--q2:#242424;--linha:#303030;--eixo:#474747;--t:#efefef;--t2:#a8a8a8;
---s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--ok:#0aac23;--av:#fbb315;--cr:#dc3c3d}
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--ok:#0aac23;--av:#fbb315;--cr:#dc3c3d;--chip:#111;--sobre:#0b0b0b;--dica:#303030}
+:root[data-tema=claro]{color-scheme:light;--fundo:#f2f2f0;--q:#fff;--q2:#e9e9e6;--linha:#dcdcd8;--eixo:#b4b4ae;--t:#161616;--t2:#5a5a56;
+--s1:#1f6fd0;--s2:#d4540f;--s3:#00806a;--s4:#3d3d3d;--ok:#0a8f1e;--av:#e09a00;--cr:#c92a2a;--chip:#fff;--sobre:#fff;--dica:#fff}
 *{box-sizing:border-box;min-width:0;margin:0}
 html{height:100%}
 body{background:var(--fundo);color:var(--t);font:16px/1.4 system-ui,"Noto Sans",sans-serif;min-height:100%;overflow-x:clip;
@@ -40,7 +42,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:15px}dt{co
 #vent label{display:flex;justify-content:space-between;font-size:15px;gap:10px}output{color:var(--t2)}
 input[type=range]{width:100%;height:44px;accent-color:var(--s1);display:block}
 .botoes{display:flex;gap:8px;flex-wrap:wrap}
-button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:var(--s1);color:#0b0b0b;font-weight:600;cursor:pointer}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:var(--s1);color:var(--sobre);font-weight:600;cursor:pointer}
 button.leve,#faixa button,#fecha{background:var(--q2);color:var(--t);font-weight:400}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--t);outline-offset:2px}
@@ -48,11 +50,11 @@ button:disabled{opacity:.5;cursor:default}
 .tt{display:grid;grid-template-columns:7.2em 1fr 3.6em;gap:12px;align-items:center;font-size:15px;padding:3px 0}
 .tt .medidor{margin:0}.tt b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 #faixa{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}#faixa div{display:flex;gap:4px}
-#faixa button[aria-pressed=true]{background:var(--t);color:#0b0b0b;font-weight:600}
+#faixa button[aria-pressed=true]{background:var(--t);color:var(--fundo);font-weight:600}
 .g svg{display:block;width:100%;height:170px;margin-top:8px;touch-action:pan-y}
 .g .legenda{margin-top:2px;min-height:21px}
 .g text{font-size:12px;fill:var(--t2);font-variant-numeric:tabular-nums}
-#dica{position:fixed;z-index:9;pointer-events:none;background:#303030;border-radius:8px;padding:8px 11px;font-size:14px;box-shadow:0 4px 18px #0009;max-width:240px}
+#dica{position:fixed;z-index:9;pointer-events:none;background:var(--dica);border-radius:8px;padding:8px 11px;font-size:14px;box-shadow:0 4px 18px #0009;max-width:240px}
 #dica b{font-variant-numeric:tabular-nums;margin-left:8px;float:right}#dica div{clear:both}
 ul{list-style:none;padding:0}
 #serv li{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:5px 0;font-size:15px}
@@ -84,6 +86,13 @@ dialog::backdrop{background:#000a}.rola{overflow:auto;max-height:70vh;margin-top
 .chave{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px;cursor:pointer}.chave input{position:absolute;opacity:0;width:44px;height:26px;cursor:pointer}
 .chave i{width:44px;height:26px;border-radius:13px;background:var(--eixo);position:relative;flex:none}.chave i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--t)}
 .chave input:checked+i{background:var(--s1)}.chave input:checked+i::after{left:21px}.chave input:focus-visible+i{outline:2px solid var(--t);outline-offset:2px}.chave input:disabled+i{opacity:.5}
+#c-tema{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+#c-tema button[aria-pressed=true]{background:var(--t);color:var(--fundo);font-weight:600}
+#fotos{display:grid;gap:12px;margin:10px 0 6px;align-items:center}#fotos[hidden]{display:none}
+#fotos svg{display:block;width:100%;border-radius:8px;background:#121212}#fotos text{text-anchor:middle;fill:#fff;font-weight:700}#fotos .m{font-weight:500;fill:#e8e8e8}
+figcaption{font-size:14px;color:var(--t2);margin-top:4px}figure[hidden]{display:none!important}
+@media(min-width:760px){#fotos{grid-template-columns:minmax(0,.62fr) minmax(0,1fr)}#fotos:has(figure[hidden]){grid-template-columns:minmax(0,560px);justify-content:center}}
+@media(min-width:1180px){:root[data-tema=foto]:not(.tela) #c-placa{grid-column:1/-1;order:-1}:root[data-tema=foto]:not(.tela) :is(#c-gpu,#c-ar){grid-column:span 6}}
 /* Modo tela: tudo de uma vez em 1920x1080, para ler de longe e sem rolagem */
 .tela.parado,.tela.parado *{cursor:none!important}
 .tela{overflow:hidden;font-size:17px}
@@ -101,4 +110,9 @@ dialog::backdrop{background:#000a}.rola{overflow:auto;max-height:70vh;margin-top
 .tela #serv{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}.tela #serv li{padding:5px 0}
 .tela .hero{font-size:112px}.tela .par{margin-top:0}.tela .num{font-size:54px}.tela #fios{flex:1;min-height:0;font-size:16px}.tela #fios div{display:flex;flex-direction:column;font-size:16px}.tela #fios span{flex:1;height:auto;min-height:0}.tela h2.sub{margin-top:12px;margin-bottom:4px}
 .tela dl,.tela .tt{font-size:17px}.tela .tt{padding:5px 0}
+/* tema de fotos no monitor: a placa ganha metade da tela */
+.tela[data-tema=foto] #c-gpu{grid-column:span 5}.tela[data-tema=foto] #c-placa{grid-column:span 10}.tela[data-tema=foto] #c-ar{grid-column:span 5}
+.tela[data-tema=foto] .hero{font-size:84px}.tela[data-tema=foto] .num{font-size:42px}.tela[data-tema=foto] .par{display:block}.tela[data-tema=foto] .par dl{margin-top:6px}
+.tela #fotos{flex:1;min-height:0;margin:6px 0 0;gap:14px;grid-template-columns:33vh minmax(0,1fr)}.tela #fotos:has(figure[hidden]){grid-template-columns:33vh}.tela #fotos[hidden]{display:none}.tela #fotos figure{height:100%;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.tela #leg-mem{margin-top:4px}
 @media(prefers-reduced-motion:no-preference){.medidor i,#fios i{transition:width .6s,height .6s}.tela .medidor i,.tela #fios i{transition:none}}

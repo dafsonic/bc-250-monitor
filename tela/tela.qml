@@ -12,7 +12,8 @@ Window {
         anchors.fill: parent
         backgroundColor: "#0b0b0b"
         url: "http://127.0.0.1:8090/?tela"
-        profile: WebEngineProfile { offTheRecord: true; httpCacheType: WebEngineProfile.NoCache }
+        // guarda so a escolha do tema
+        profile: WebEngineProfile { storageName: "tela"; offTheRecord: false; httpCacheType: WebEngineProfile.NoCache; persistentCookiesPolicy: WebEngineProfile.NoPersistentCookies }
         onContextMenuRequested: function(r) { r.accepted = true }
         onNavigationRequested: function(r) { if (!r.url.toString().startsWith("http://127.0.0.1:8090/")) r.reject() }
         onLoadingChanged: function(r) { if (r.status === WebEngineView.LoadFailedStatus) volta.start() }

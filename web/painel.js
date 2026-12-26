@@ -39,7 +39,7 @@ function placa(d) {
   const m = d.mem, g = d.gpu, cx = X(6781), cy = Y(3155);
   let o = `<rect x="-200" y="6" width="1500" height="484" rx="6" fill="var(--q2)"/>`;
   m.nomes.forEach(k => { const x = X(POS[k][0]), y = Y(POS[k][1]); o += `<path d="M${x} ${y}L${cx + (x - cx) * .5} ${cy + (y - cy) * .4}" stroke="var(--eixo)" stroke-width="9" stroke-linecap="round"/>`; });
-  o += `<rect x="${cx - 88}" y="${cy - 72}" width="176" height="144" rx="8" fill="#111" stroke="var(--eixo)"/>`;
+  o += `<rect x="${cx - 88}" y="${cy - 72}" width="176" height="144" rx="8" fill="var(--chip)" stroke="var(--eixo)"/>`;
   for (let i = 0; i < 40; i++) {
     const lig = i < (g.nucleos ?? 40), x = cx - 77 + (i % 10) * 15.6, y = cy - 60 + (i / 10 | 0) * 15.6;
     o += `<rect x="${x}" y="${y}" width="13.6" height="13.6" rx="3" fill="${lig ? 'var(--s1)' : 'none'}" stroke="${lig ? 'none' : 'var(--eixo)'}" opacity="${lig ? .3 + .7 * (g.uso || 0) / 100 : 1}"/>`;
@@ -47,12 +47,58 @@ function placa(d) {
   o += `<text x="${cx}" y="${cy + 36}" font-size="30">${n(g.temp)}°</text><text class="m" x="${cx}" y="${cy + 58}" font-size="14">${g.nucleos ? g.nucleos + ' núcleos da GPU' : 'GPU'}</text>`;
   m.nomes.forEach((k, i) => {
     const x = X(POS[k][0]), y = Y(POS[k][1]) + (POS[k][1] > 4900 ? 3 : 0), v = m.chips?.[i], c = VAR[nivel(v, 70, 80)];
-    o += `<g><title>${k}: ${v == null ? 'sem leitura' : v + ' °C'}</title><rect x="${x - 40}" y="${y - 40}" width="80" height="80" rx="7" fill="${v == null ? 'var(--q)' : `color-mix(in srgb,${c} 34%,#111)`}" stroke="${c}" stroke-width="2.5"/>`
+    o += `<g><title>${k}: ${v == null ? 'sem leitura' : v + ' °C'}</title><rect x="${x - 40}" y="${y - 40}" width="80" height="80" rx="7" fill="${v == null ? 'var(--q)' : `color-mix(in srgb,${c} 34%,var(--chip))`}" stroke="${c}" stroke-width="2.5"/>`
       + `<text x="${x}" y="${y + 11}" font-size="34">${v == null ? '–' : v + '°'}</text><text class="m" x="${x}" y="${y + 31}" font-size="14" style="fill:var(--t)">${k}</text></g>`;
   });
-  $('#placa').innerHTML = o;
+  if (tema == 'foto') fotos(d); else $('#placa').innerHTML = o;
   $('#mem-res').textContent = m.ok ? `Mais quente ${m.quente}, ${m.max} °C. Média ${n(m.media)} °C.` : `Sem leitura: ${m.motivo}`;
 }
+
+/* ---------- tema de fotos: as temperaturas em cima do lugar real ---------- */
+// O verso foi endireitado para as mesmas coordenadas do desenho. As da frente sao pixels de frente.jpg.
+const calor = v => v == null ? 0 : Math.min(.95, Math.max(.12, (v - 35) / 50));
+const brilho = (x, y, r, v) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#calor)" opacity="${calor(v)}"/>`;
+const DEF = '<defs><radialGradient id="calor"><stop offset="0" stop-color="#ff5a14"/><stop offset=".45" stop-color="#ff6a1a" stop-opacity=".75"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient></defs>';
+function fotos(d) {
+  const m = d.mem, g = d.gpu;
+  let o = DEF;
+  m.nomes.forEach((k, i) => { o += brilho(X(POS[k][0]), Y(POS[k][1]), 52, m.chips?.[i]); });
+  m.nomes.forEach((k, i) => {
+    const x = X(POS[k][0]), y = Y(POS[k][1]), v = m.chips?.[i], c = VAR[nivel(v, 70, 80)], gira = [1955, 4356].includes(POS[k][1]) ? 45 : 0;
+    o += `<g><title>${k}: ${v == null ? 'sem leitura' : v + ' °C'}</title><rect x="${x - 21.5}" y="${y - 25}" width="43" height="50" rx="2" transform="rotate(${gira} ${x} ${y})" fill="#0008" stroke="${c}" stroke-width="2.2"/>`
+      + `<text x="${x}" y="${y + 6}" font-size="22">${v == null ? '–' : v + '°'}</text><text class="m" x="${x}" y="${y + 17}" font-size="8.5">${k}</text></g>`;
+  });
+  $('#f-verso g').innerHTML = o;
+  const p = (d.placa || []).map(x => x.c), pior = p.length ? Math.max(...p) : null;
+  // caixa com uma linha grande e outras pequenas; o ponto marca o lugar do sensor
+  const caixa = (x, y, w, tit, v, k, linhas = []) => `<rect x="${x}" y="${y}" width="${w}" height="${linhas.length ? 124 + linhas.length * 36 : 116}" rx="12" fill="#000b" stroke="${VAR[k]}" stroke-width="5"/><text class="m" x="${x + w / 2}" y="${y + 34}" font-size="28">${tit}</text><text x="${x + w / 2}" y="${y + 92}" font-size="60">${v}</text>`
+    + linhas.map((l, i) => `<text class="m" x="${x + w / 2}" y="${y + 132 + i * 36}" font-size="29">${l}</text>`).join('');
+  const gr = v => v == null ? '–' : n(v) + '°';
+  $('#f-frente g').innerHTML = DEF + brilho(1073, 380, 330, g.temp) + brilho(242, 71, 190, d.nvme_c) + brilho(654, 585, 150, pior)
+    + caixa(948, 262, 250, 'GPU', gr(g.temp), nivel(g.temp, 75, 85), [`Processador ${gr(d.cpu.temp)}`, `SoC ${gr(g.soc)}  L3 ${gr(g.l3)}`])
+    + caixa(152, 16, 180, 'NVMe', gr(d.nvme_c), nivel(d.nvme_c, 65, 75))
+    + `<circle cx="654" cy="585" r="11" fill="#fff" stroke="#000" stroke-width="4"/>` + caixa(464, 606, 380, 'Sensores da placa', p.map(gr).join('  ') || '–', nivel(pior, 75, 90))
+    + caixa(1560, 640, 300, 'Ventoinha', d.fan.rpm.length ? n(d.fan.rpm[0]) : '0', d.fan.rpm[0] >= 1000 ? 'ok' : 'cr');
+}
+/* ---------- escolha do tema ---------- */
+let tema = 'escuro';
+function vista(t, guarda) {
+  tema = ['escuro', 'claro', 'foto'].includes(t) ? t : 'escuro';
+  document.documentElement.dataset.tema = tema;
+  if (guarda) try { localStorage.tema = tema; } catch {}
+  document.querySelectorAll('[data-tema-bt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.temaBt == tema));
+  $('meta[name=theme-color]').content = tema == 'claro' ? '#f2f2f0' : '#0b0b0b';
+  const f = tema == 'foto'; $('#fotos').hidden = !f; $('#placa').style.display = f ? 'none' : '';
+  $('#mem-t').textContent = f ? 'Temperaturas na placa' : 'Memórias';
+  if (f) for (const q of ['verso', 'frente']) { const i = $(`#f-${q} image`); if (!i.getAttribute('href')) i.setAttribute('href', q + '.jpg'); }
+  if (ult) { placa(ult); desenha(); }
+}
+// no celular, aproxima a parte da frente que tem sensores
+const estreita = matchMedia('(max-width:759px)'), corta = () => $('#f-frente').setAttribute('viewBox', !TELA && estreita.matches ? '110 0 1130 800' : '0 0 1900 878');
+estreita.addEventListener('change', corta); corta();
+// sem a foto da frente (ela nao vem no projeto), mostra so o verso
+$('#f-frente image').addEventListener('error', () => { $('#f-f').hidden = true; });
+document.querySelectorAll('[data-tema-bt]').forEach(b => b.addEventListener('click', () => vista(b.dataset.temaBt, true)));
 
 /* ---------- blocos ---------- */
 const dl = p => p.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
@@ -73,7 +119,7 @@ function blocos(d) {
   $('#wh').textContent = d.wh >= 1000 ? `${n(d.wh / 1000, 2)} kWh desde que ligou` : `${n(d.wh)} Wh desde que ligou`;
   $('#rpm').textContent = d.fan.rpm.length ? n(d.fan.rpm[0]) : '0';
   vent(d);
-  const T = [['GPU', g.temp, 75, 85], ['Processador', c.temp, 80, 90], ['Memória pior', d.mem.max, 80, 88], ['NVMe', d.nvme_c, 65, 75], ...(d.placa || []).map(x => [x.nome, x.c, 75, 90])];
+  const T = [['GPU', g.temp, 75, 85], ['Processador', c.temp, 80, 90], ['Memória pior', d.mem.max, 80, 88], ['SoC', g.soc, 80, 90], ['Cache L3', g.l3, 80, 90], ['NVMe', d.nvme_c, 65, 75], ...(d.nvme2_c != null ? [['NVMe 2', d.nvme2_c, 65, 75]] : []), ...(d.placa || []).map(x => [x.nome, x.c, 75, 90])];
   $('#temps').innerHTML = T.map(([a, v, av, cr]) => `<div class="tt" title="Limite ${cr} °C"><span>${esc(a)}</span>${barra(v == null ? 0 : v / cr * 100, VAR[nivel(v, av, cr)])}<b>${v == null ? '–' : n(v) + ' °C'}</b></div>`).join('');
 
   const nome = {ok: 'ativo', parado: 'desligado', falha: 'falhou', mudando: 'mudando…', ausente: 'não instalado'}, ic = {ok: 'ok', falha: 'cr', mudando: 'av'};
@@ -276,7 +322,7 @@ $('#ver-tab').addEventListener('click', () => {
   $('#tab').showModal();
 });
 $('#fecha').addEventListener('click', () => $('#tab').close());
-new ResizeObserver(desenha).observe($('main'));
+const tamanho = new ResizeObserver(desenha); tamanho.observe($('main')); G.forEach(g => tamanho.observe(g.svg));
 
 /* ---------- monitor da placa: ponteiro e janela de controles ---------- */
 if (TELA) {
@@ -284,7 +330,7 @@ if (TELA) {
   // com o mouse parado some o ponteiro (5 s) e fecha a janela esquecida aberta (2 min)
   const mexeu = () => { h.classList.remove('parado'); clearTimeout(t1); clearTimeout(t2); t1 = setTimeout(() => h.classList.add('parado'), 5000); t2 = setTimeout(() => document.querySelectorAll('dialog[open]').forEach(x => x.close()), 120000); };
   ['pointermove', 'pointerdown', 'keydown'].forEach(e => addEventListener(e, mexeu, {passive: true})); h.classList.add('parado');
-  ctl.append($('#vent'), $('#faixa'), $('#c-sis'), $('#c-ver'));
+  ctl.append($('#vent'), $('#faixa'), $('#c-tema'), $('#c-sis'), $('#c-ver'));
   $('#abre-ctl').hidden = false;
   $('#abre-ctl').addEventListener('click', () => { ctl.showModal(); mexeu(); });
   $('#fecha-ctl').addEventListener('click', () => ctl.close());
@@ -317,5 +363,7 @@ setInterval(() => {
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) liga(); });
 setInterval(historico, 3600e3);
+let guardado; try { guardado = localStorage.tema; } catch {}
+vista(new URLSearchParams(location.search).get('tema') || guardado);
 periodo(per); liga();
 }
