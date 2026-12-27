@@ -1,5 +1,12 @@
 # Versões
 
+## 1.9.0 (27/12/2026)
+
+- **Saúde do NVMe:** desgaste, horas de uso, erros e desligamentos sem aviso, lidos de hora em hora. O painel avisa se o disco começar a falhar. Precisa do pacote `smartmontools`; sem ele, nada muda.
+- **Tensões:** linha de 3,3 V e bateria da BIOS, com aviso se saírem do normal.
+- **Aviso de freio:** aparece no alto quando a própria placa informa que está reduzindo a velocidade para se proteger. Não foi visto em uso real: a placa testada não chegou a frear.
+- **Entradas de tensão do chip de sensores, identificadas por teste em uma placa** (veja o README).
+
 ## 1.8.0 (27/12/2026)
 
 - **Reguladores de tensão (VRM):** temperatura, tensão, corrente e potência dos reguladores da GPU e do processador, e a entrada de 12 V. Aparecem numa tabela, no desenho da placa, no gráfico e em cima da foto da frente. Sem fio e sem solda.

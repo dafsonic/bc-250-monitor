@@ -1,0 +1,9 @@
+[Unit]
+Description=BC-250: saude dos discos de hora em hora
+
+[Timer]
+OnActiveSec=5s
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target

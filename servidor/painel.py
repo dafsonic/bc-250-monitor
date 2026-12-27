@@ -29,6 +29,7 @@ VENT = '/run/bc250-ventoinha/ctl'
 ATUALIZADOR = '/run/bc250-atualizar/estado.json'
 SISTEMA = '/run/bc250-sistema/estado.json'
 BILHETE = Path(os.environ.get('RUNTIME_DIRECTORY', '/tmp')) / 'pedido-sistema'
+SAUDE = '/run/bc250-saude/discos.json'
 MEMORIAS = '/run/bc250-memory/telemetry'
 IA = os.environ.get('PAINEL_IA', 'http://127.0.0.1:8080')
 # Quem pode mexer na ventoinha pelo Tailscale: contas separadas por virgula. Vazio = qualquer pessoa da sua rede Tailscale.
@@ -148,7 +149,7 @@ def gpu_metrics(placa):
         uso, = struct.unpack_from('<H', b, 28)
         clk, _soc, mem = struct.unpack_from('<3H', b, 64)
         bom = lambda v, d: round(v / d, 1) if v != 0xffff else None
-        return {'temp': bom(gfx, 100), 'soc': bom(soc, 100), 'l3': bom(max(l3), 100) if l3 else None, 'uso': bom(uso, 100), 'mhz': clk, 'mem_mhz': mem,
+        return {'temp': bom(gfx, 100), 'soc': bom(soc, 100), 'l3': bom(max(l3), 100) if l3 else None, 'uso': bom(uso, 100), 'freio': struct.unpack_from('<I', b, 108)[0] not in (0, 0xffffffff), 'mhz': clk, 'mem_mhz': mem,
                 'nucleos_c': [bom(v, 100) for v in nucleos if v != 0xffff]}
     except (OSError, struct.error):
         return {}
@@ -272,7 +273,27 @@ def partidas():
     return out[-6:][::-1]
 
 
+BATERIA = {'v': None}
+
+
+def tensoes(nct):
+    """3,3 V e bateria da BIOS. So com o nct6683: no nct6687 (ventoinha manual) os nomes das entradas sao os de outras placas."""
+    r = {'v33': None, 'bateria': BATERIA['v']}
+    if nct and os.path.basename(os.path.realpath(nct + '/device/driver')) == 'nct6683':
+        for f in glob.glob(nct + '/in*_label'):
+            q = {'VSB': 'v33', 'VBAT': 'bateria'}.get(ler(f))
+            if q:
+                r[q] = num(f.replace('_label', '_input'), 1000, 2)
+        BATERIA['v'] = r['bateria']
+    return r
+
+
 def discos():
+    try:
+        saude = json.loads(ler(SAUDE) or '{}')
+        saude = saude['discos'] if time.time() - saude['quando'] < 3 * 3600 else {}
+    except (ValueError, KeyError, TypeError):
+        saude = {}
     montados = collections.defaultdict(list)
     for l in (ler('/proc/mounts') or '').splitlines():
         dev, ponto, tipo = l.split()[:3]
@@ -302,7 +323,7 @@ def discos():
             partes.append(item)
         hw = glob.glob(d + '/device/hwmon*/temp1_input') + glob.glob(d + '/device/device/hwmon*/temp1_input')
         out.append({'nome': n, 'modelo': (ler(d + '/device/model') or n).strip(), 'usb': '/usb' in os.path.realpath(d),
-                    'tam': int(ler(d + '/size')) * 512, 'partes': partes, 'temp': num(hw[0], 1000) if hw else None})
+                    'tam': int(ler(d + '/size')) * 512, 'partes': partes, 'saude': saude.get(n), 'temp': num(hw[0], 1000) if hw else None})
     return out
 
 
@@ -530,7 +551,7 @@ class Coletor:
                             'nucleos_c': gm.get('nucleos_c'), 'carga': [float(x) for x in ler('/proc/loadavg').split()[:3]]},
                     'mem': {**mem, 'nomes': CHIPS}, 'vrm': vrm,
                     'ram': {'total': m['MemTotal'], 'livre': m['MemAvailable'], 'cache': m['Cached'], 'swap': m['SwapTotal'] - m['SwapFree'], 'swap_total': m['SwapTotal']},
-                    'placa': placa_t, 'nvme_c': num(f'{nv}/temp1_input', 1000) if nv else None,
+                    'placa': placa_t, 'tensoes': tensoes(nct), 'nvme_c': num(f'{nv}/temp1_input', 1000) if nv else None,
                     'nvme2_c': (num(f'{nv}/temp3_input', 1000) or num(f'{nv}/temp2_input', 1000)) if nv else None,
                     'fan': {'rpm': fans, 'pwm': pw[1] if len(pw) > 1 else None},
                     'watts': watts, 'wh': round(self.wh, 1), 'custo': self.custo(), 'rede': rede, 'wifi': int(wifi[1]) if wifi else None, 'disco': disco, 'topo': topo,

@@ -129,3 +129,5 @@ figcaption{font-size:14px;color:var(--t2);margin-top:4px}figure[hidden]{display:
 .tela #vrm table{font-size:16px}.tela #vrm td{padding-top:1px;padding-bottom:1px}
 @media(min-width:760px) and (max-width:1439px){:root:not(.tela) .par{gap:12px}:root:not(.tela) .hero{font-size:60px;min-width:2.2em}}
 [hidden]{display:none!important}
+.dsk.sd{margin-top:2px;font-size:14px}
+@media(max-width:400px){#vrm th{font-size:12px;padding-left:4px}#vrm th:first-child{padding-left:0}}

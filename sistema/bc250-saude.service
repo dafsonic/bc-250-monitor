@@ -1,0 +1,16 @@
+[Unit]
+Description=BC-250: le a saude dos discos NVMe (SMART, so leitura)
+ConditionPathExists=/usr/bin/smartctl
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /usr/local/lib/bc250-painel/servidor/saude.py
+RuntimeDirectory=bc250-saude
+RuntimeDirectoryPreserve=yes
+TimeoutStartSec=90
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_RAWIO
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes

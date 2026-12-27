@@ -16,6 +16,9 @@ const IC = {
 const nivel = (v, av, cr) => v == null ? 'off' : v >= cr ? 'cr' : v >= av ? 'av' : 'ok';
 const VAR = {ok: 'var(--ok)', av: 'var(--av)', cr: 'var(--cr)', off: 'var(--eixo)'};
 
+// saude do NVMe: null = boa
+const ruim = s => !s ? null : !s.ok || s.reserva <= s.reserva_min ? ['cr', 'o disco avisa que está falhando. Copie os dados já'] : s.erros ? ['av', `${n(s.erros)} erros de leitura ou gravação`]
+  : s.gasto >= 80 ? ['av', `${n(s.gasto)}% da vida útil gasta`] : null;
 /* ---------- saude geral: a frase do topo ---------- */
 function problemas(d) {
   const p = [], add = (k, t) => p.push([k, t]), g = d.gpu, m = d.mem;
@@ -25,6 +28,10 @@ function problemas(d) {
     temp('VRM da GPU', d.vrm.gpu.c, 90, 105); temp('VRM do processador', d.vrm.cpu.c, 90, 105);
     if (d.vrm.vin < 11.4 || d.vrm.vin > 12.6) add('av', `Entrada de 12 V em ${n(d.vrm.vin, 2)} V`);
   } else if (d.vrm) add('av', 'Reguladores (VRM) sem leitura');
+  if (g.freio) add('av', 'A placa está reduzindo a velocidade para se proteger');
+  if (d.tensoes?.bateria && d.tensoes.bateria < 2.7) add('av', `Bateria da BIOS fraca (${n(d.tensoes.bateria, 2)} V): hora de trocar`);
+  if (d.tensoes?.v33 && (d.tensoes.v33 < 3.13 || d.tensoes.v33 > 3.47)) add('av', `Linha de 3,3 V em ${n(d.tensoes.v33, 2)} V`);
+  (d.discos || []).forEach(x => { const k = ruim(x.saude); if (k) add(...k.map((t, i) => i ? `${x.modelo}: ${t}` : t)); });
   if (!m.ok) add('av', `Memórias sem leitura (${m.motivo})`);
   if (!d.fan.rpm.length) add('cr', 'Ventoinha parada'); else if (d.fan.rpm[0] < 1000) add('cr', `Ventoinha a ${n(d.fan.rpm[0])} RPM`);
   if (d.vent?.protecao) add('av', 'Ventoinha no máximo por proteção');
@@ -139,6 +146,8 @@ function blocos(d) {
     $('#vrm-in').textContent = V.ok ? `entrada de ${n(V.vin, 2)} V` : 'sem leitura';
     $('#vrm tbody').innerHTML = [['GPU', V.gpu], ['Processador', V.cpu]].map(([a, x]) => `<tr><td>${a}<td>${x ? IC[nivel(x.c, 90, 105)] + n(x.c) + ' °C' : '–'}<td>${x ? n(x.v, 3) + ' V' : '–'}<td>${x ? n(x.a, 1) + ' A' : '–'}<td>${x ? n(x.w, 1) + ' W' : '–'}</tr>`).join('');
   }
+  const tn = d.tensoes || {}, tl = [tn.v33 && `Linha de 3,3 V: ${n(tn.v33, 2)} V`, tn.bateria && `Bateria da BIOS: ${n(tn.bateria, 2)} V`].filter(Boolean);
+  $('#tens').hidden = !tl.length; $('#tens').textContent = tl.join('. ');
   $('#watts').textContent = n(d.watts);
   $('#wh').textContent = d.wh >= 1000 ? `${n(d.wh / 1000, 2)} kWh desde que ligou` : `${n(d.wh)} Wh desde que ligou`;
   const k = d.custo, rs = v => 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -157,8 +166,9 @@ function blocos(d) {
   if (d.servicos) $('#serv').innerHTML = d.servicos.filter(s => s.estado != 'ausente').map(s => `<li title="${esc(s.id)}${s.nota ? ': ' + esc(s.nota) : ''}"><span>${IC[ic[s.estado] || 'off']}${esc(s.nome)}</span><span>${nome[s.estado]}${s.mem ? ', ' + byt(s.mem) : ''}</span></li>`).join('');
   if (d.discos) $('#discos').innerHTML = d.discos.map(x => {
     const u = x.partes.filter(q => q.usado != null && q.ponto != '/boot'), nm = esc(x.modelo) + (x.usb ? ' (USB)' : '');
-    return u.length ? u.map(q => `<div class="dsk"><p><span>${nm}</span><span>${byt(q.livre)} livres</span></p>${barra(q.usado / q.tam * 100, q.usado / q.tam > .9 ? VAR.av : 'var(--s1)')}<p class="nota"><span>${byt(q.usado)} de ${byt(q.tam)}</span><span>${x.temp != null ? n(x.temp) + ' °C' : ''}</span></p></div>`).join('')
-      : `<div class="dsk"><p><span>${nm}</span><span>${byt(x.tam)}, não montado</span></p></div>`;
+    const s = x.saude, sd = s ? `<div class="dsk sd"><p class="nota" title="${byt(s.escrito)} gravados na vida toda, ${n(s.reserva)}% de reserva, ${n(s.erros)} erros, ${n(s.bruscos)} desligamentos sem aviso"><span>${IC[ruim(s)?.[0] || 'ok']}${ruim(s) ? 'Atenção' : 'Saúde boa'}, ${n(s.gasto)}% de desgaste</span><span>${n(s.horas)} h de uso</span></p></div>` : '';
+    return (u.length ? u.map(q => `<div class="dsk"><p><span>${nm}</span><span>${byt(q.livre)} livres</span></p>${barra(q.usado / q.tam * 100, q.usado / q.tam > .9 ? VAR.av : 'var(--s1)')}<p class="nota"><span>${byt(q.usado)} de ${byt(q.tam)}</span><span>${x.temp != null ? n(x.temp) + ' °C' : ''}</span></p></div>`).join('')
+      : `<div class="dsk"><p><span>${nm}</span><span>${byt(x.tam)}, não montado</span></p></div>`) + sd;
   }).join('');
   const r = d.ram, us = r.total - r.livre;
   $('#ram').innerHTML = `<div class="dsk"><p><span>${gib(us)} em uso</span><span>${gib(r.livre)} livres</span></p>${barra(us / r.total * 100, r.livre < 4e8 ? VAR.av : 'var(--s1)')}<p class="nota"><span>de ${gib(r.total)}</span><span>swap ${byt(r.swap)}</span></p></div>`;

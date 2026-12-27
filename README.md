@@ -71,6 +71,25 @@ Temperatura, tensão, corrente e potência dos reguladores da GPU e do processad
 - O driver cria uma porta I2C ligada ao controlador de tensão. **Não use `i2cset` nem outros programas que escrevam nela.**
 - Tirar só essa parte: `sudo systemctl disable --now bc250-vrm`.
 
+## Saúde do NVMe e outras tensões
+
+- **Saúde do disco:** instale o pacote `smartmontools`. O serviço `bc250-saude` lê o SMART de hora em hora, sem guardar o número de série.
+- **Bateria da BIOS:** o valor vem do chip de sensores. Com a placa ligada, ele pode sofrer influência da linha de 3,3 V e esconder uma bateria fraca. Aviso abaixo de 2,7 V.
+- **Com a ventoinha no manual**, a linha de 3,3 V some e a bateria mostra o último valor, porque o outro driver dá nomes diferentes às entradas.
+
+O `nct6683` mostra entradas sem dizer o que são. Comparando com os reguladores, em repouso, com o processador e com a GPU em carga, em **uma** placa:
+
+| Entrada | O que é | Certeza |
+|---|---|---|
+| `VIN0` | tensão do processador | alta: acompanha o regulador |
+| `VIN7` | tensão da GPU | alta: acompanha o regulador |
+| `VIN2` | 12 V, dividida por 12 | provável: cai junto com a carga |
+| `VIN1` | 5 V, dividida por 5 | palpite: 1,008 V fixo |
+| `VIN6` | alimentação das memórias | palpite: 1,39 V, cai um pouco só com a GPU em carga |
+| `VIN16`, `VTT`, `VREF` | desconhecidas | não mudam |
+
+O `vddnb` do driver `amdgpu`, apesar do nome, também acompanha a tensão do processador. As duas primeiras já aparecem nos reguladores; as outras não são mostradas.
+
 ## Bandeja e widget no computador
 
 ![Widget e menu da bandeja](docs/widget.png)
@@ -155,6 +174,7 @@ Nunca abaixo de 50%. Programada para ir a 100% com GPU em 80 °C, CPU em 86 °C 
 | `bc250-memorias` | root, sem rede | lê as memórias a cada 5 s |
 | `bc250-ventoinha` | root, sem rede | controla a ventoinha só quando alguém pede |
 | `bc250-vrm` | root | opcional: carrega o driver dos reguladores depois da partida |
+| `bc250-saude` | root, sem rede | lê a saúde do NVMe de hora em hora |
 | `bc250-atualizar` | root | procura e instala versões assinadas, só quando você pede ou liga |
 | `bc250-sistema` | root | atualiza o Linux, reinicia ou desliga, só quando você pede |
 | `bc250-tela` | sem privilégio | opcional: tela cheia com cage e Qt WebEngine |
@@ -200,6 +220,7 @@ sudo ./instalar.sh vrm    # only if you ran vrm/preparar.sh; have someone near t
 - **Using an AI coding agent?** Point it at `AGENTS.md` and ask it to explain each `sudo` command before running it.
 - **Shortcuts** to other apps on the board: list them in `/etc/bc250-painel-atalhos.json` (`nome`, `local`, `url`, `icone`; see the Portuguese section for an example).
 - **Energy cost:** set `PAINEL_KWH` (price per kWh, shown as R$) and `PAINEL_EXTRA_W` (wall watts beyond the chip reading; about 40 W on one idle board) in `/etc/bc250-painel.conf`. Hidden when unset.
+- **NVMe health:** install `smartmontools`; read hourly, no serial number stored.
 - Uninstall: `sudo ./instalar.sh desfazer`. After a kernel update, run `ventoinha/compilar.sh` and `sudo ./instalar.sh` again.
 - **There is no password.** Anyone on your LAN can view it and change the fan speed (50–100%). Set `PAINEL_CASA_CONTROLA=nao` in `/etc/bc250-painel.conf` for view-only. Never expose port 8090 to the internet; use Tailscale instead.
 - **Contact:** open a [GitHub issue](https://github.com/dafsonic/bc-250-monitor/issues).
