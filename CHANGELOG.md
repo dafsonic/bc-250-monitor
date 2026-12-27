@@ -1,5 +1,11 @@
 # Versões
 
+## 1.7.0 (27/12/2026)
+
+- **Custo da energia:** o painel mostra o consumo estimado na tomada, quanto já foi gasto hoje e no mês, e quanto daria em 30 dias no ritmo das últimas 24 horas. É opcional: só aparece depois de informar o preço do kWh em `/etc/bc250-painel.conf` (veja o README).
+- O sensor da placa mede só o chip. Com uma tomada medidora, dá para informar quantos watts o resto da placa gasta e chegar perto do valor real.
+- **Barras do processador:** em telas largas, elas agora crescem junto com o cartão da GPU, sem o espaço vazio embaixo.
+
 ## 1.6.0 (26/12/2026)
 
 - **Atalhos:** botões no alto do painel para abrir outros programas que rodam na placa, com nome e ícone seus. São escolhidos em `/etc/bc250-painel-atalhos.json` (veja o README). Sem esse arquivo, nada muda.

@@ -118,6 +118,13 @@ function blocos(d) {
   }).join('');
   $('#watts').textContent = n(d.watts);
   $('#wh').textContent = d.wh >= 1000 ? `${n(d.wh / 1000, 2)} kWh desde que ligou` : `${n(d.wh)} Wh desde que ligou`;
+  const k = d.custo, rs = v => 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  $('#custo').hidden = !k;
+  if (k) {
+    const mes = k.desde.slice(8) == '01' ? 'Este mês' : `Desde ${k.desde.slice(8)}/${k.desde.slice(5, 7)}`;
+    $('#custo').title = `Estimativa: 1 kWh a ${rs(k.kwh)}, energia do chip mais ${n(k.extra_w)} W do resto da placa. Hoje: ${n(k.hoje, 2)} kWh.`;
+    $('#custo').innerHTML = [[k.extra_w ? 'Na tomada' : 'Chip', n((d.watts || 0) + k.extra_w) + ' W'], ['Hoje', rs(k.hoje * k.kwh)], [mes, rs(k.mes * k.kwh)], ['30 dias assim', k.media_w ? rs(k.media_w * .72 * k.kwh) : '–']].map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');
+  }
   $('#rpm').textContent = d.fan.rpm.length ? n(d.fan.rpm[0]) : '0';
   vent(d);
   const T = [['GPU', g.temp, 75, 85], ['Processador', c.temp, 80, 90], ['Memória pior', d.mem.max, 80, 88], ['SoC', g.soc, 80, 90], ['Cache L3', g.l3, 80, 90], ['NVMe', d.nvme_c, 65, 75], ...(d.nvme2_c != null ? [['NVMe 2', d.nvme2_c, 65, 75]] : []), ...(d.placa || []).map(x => [x.nome, x.c, 75, 90])];

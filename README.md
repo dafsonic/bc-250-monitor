@@ -97,6 +97,19 @@ Em **Sistema Linux**, no fim da página ou no botão **Controles** do monitor.
 - **Sim:** com um servidor compatível com llama.cpp em `127.0.0.1:8080`, iniciado com `--metrics`, o painel mostra os tokens por segundo. Outro endereço: `PAINEL_IA=http://127.0.0.1:PORTA` em `/etc/bc250-painel.conf`. O painel lê só `/health` e `/metrics`, nunca as conversas.
 - **Não:** não precisa fazer nada. O bloco de IA fica escondido.
 
+## Custo da energia
+
+Para ver o gasto em reais, coloque em `/etc/bc250-painel.conf` e reinicie com `sudo systemctl restart bc250-painel`:
+
+```
+PAINEL_KWH=0.95
+PAINEL_EXTRA_W=40
+```
+
+- **`PAINEL_KWH`:** preço de 1 kWh com impostos. O jeito mais certo é dividir o total da conta de luz pelos kWh do mês.
+- **`PAINEL_EXTRA_W`:** o sensor mede só o chip. Fonte, ventoinha, memórias e discos ficam de fora. Com uma tomada medidora, anote a potência dela e subtraia o "Consumo do chip" do mesmo instante. Em uma placa em repouso, a diferença foi de uns 40 W; a sua pode ser outra. Com a placa em carga a diferença pode crescer.
+- Sem `PAINEL_KWH`, nada de custo aparece. Os valores são estimativas.
+
 ## Atalhos para outros programas da placa
 
 Para ter um botão no alto do painel, crie `/etc/bc250-painel-atalhos.json`:
@@ -171,6 +184,7 @@ sudo ./instalar.sh        # then open http://BOARD-IP:8090
 - **Linux updates, reboot and power off** from the dashboard (updates need `pacman` and `pacman-contrib`). Allowed only on the board's own monitor and for Tailscale accounts listed in `PAINEL_DONOS`; set `PAINEL_CASA_SISTEMA=sim` to allow your LAN. Have someone near the board for kernel updates; it cannot be powered on remotely.
 - **Using an AI coding agent?** Point it at `AGENTS.md` and ask it to explain each `sudo` command before running it.
 - **Shortcuts** to other apps on the board: list them in `/etc/bc250-painel-atalhos.json` (`nome`, `local`, `url`, `icone`; see the Portuguese section for an example).
+- **Energy cost:** set `PAINEL_KWH` (price per kWh, shown as R$) and `PAINEL_EXTRA_W` (wall watts beyond the chip reading; about 40 W on one idle board) in `/etc/bc250-painel.conf`. Hidden when unset.
 - Uninstall: `sudo ./instalar.sh desfazer`. After a kernel update, run `ventoinha/compilar.sh` and `sudo ./instalar.sh` again.
 - **There is no password.** Anyone on your LAN can view it and change the fan speed (50–100%). Set `PAINEL_CASA_CONTROLA=nao` in `/etc/bc250-painel.conf` for view-only. Never expose port 8090 to the internet; use Tailscale instead.
 - **Contact:** open a [GitHub issue](https://github.com/dafsonic/bc-250-monitor/issues).

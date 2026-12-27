@@ -42,6 +42,17 @@ TELA_CONTROLA = os.environ.get('PAINEL_TELA_CONTROLA', 'sim').lower() == 'sim'
 REDES = [ipaddress.ip_network(x) for x in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')]
 # Atalhos para outros programas da placa: lista em JSON (veja o README). Sem o arquivo, nada aparece.
 ATALHOS = os.environ.get('PAINEL_ATALHOS', '/etc/bc250-painel-atalhos.json')
+def _numero(nome, maximo):
+    try:
+        v = float(os.environ.get(nome, '').strip().replace(',', '.'))
+        return v if 0 < v <= maximo else None
+    except ValueError:
+        return None
+
+
+# Custo da energia (veja o README). Sem PAINEL_KWH, o painel nao mostra custo.
+KWH = _numero('PAINEL_KWH', 100)                    # preco de 1 kWh, com impostos
+EXTRA_W = _numero('PAINEL_EXTRA_W', 300) or 0.0     # watts na tomada alem do chip: fonte, ventoinha, memorias, discos
 CHIPS = ['U27', 'U29', 'U31', 'U33', 'U43', 'U41', 'U39', 'U37']
 SERVICOS = [
     ('bc250-nucleos.service', 'Núcleos da GPU', 'libera 40 no boot e confere'),
@@ -305,20 +316,46 @@ class Coletor:
         self.minuto = []
         self.lento = {}
         self.wh = 0.0
+        self.dias = {}                                # 'AAAA-MM-DD': [Wh do chip, segundos ligada]
         self.boot = ler('/proc/sys/kernel/random/boot_id')
         try:
             h = json.loads(ESTADO.read_text())
             limite = time.time() - 86400
             self.longo.extend([x for x in h['longo'] if x[0] > limite and len(x) == len(self.CURVAS) + 1])
+            if isinstance(h.get('dias'), dict):
+                self.dias = {k: [float(v[0]), float(v[1])] for k, v in h['dias'].items()}
+            else:                                         # versao anterior: aproveita as ultimas 24 h
+                antes = 0
+                for x in self.longo:                      # uma linha por minuto, mais ou menos: vale o tempo real entre elas
+                    self.soma_dia(x[0], x[6] or 0, x[0] - antes if 0 < x[0] - antes < 180 else 60)
+                    antes = x[0]
             if h.get('boot') == self.boot:
                 self.wh = h.get('wh', 0.0)
         except (OSError, ValueError, KeyError, TypeError):
             pass
 
+    def soma_dia(self, t, watts, dt):
+        d = self.dias.setdefault(time.strftime('%Y-%m-%d', time.localtime(t)), [0.0, 0.0])
+        d[0] += watts * dt / 3600
+        d[1] += dt
+        while len(self.dias) > 400:
+            del self.dias[min(self.dias)]
+
+    def custo(self):
+        """energia na tomada (kWh): a do chip mais EXTRA_W pelo tempo ligada"""
+        if not KWH:
+            return None
+        hoje = time.strftime('%Y-%m-%d')
+        kwh = lambda q: round(sum(self.dias[k][0] + EXTRA_W * self.dias[k][1] / 3600 for k in q) / 1000, 4)
+        mes = sorted(k for k in self.dias if k[:7] == hoje[:7])
+        w = [x[6] for x in list(self.longo) if x[6] is not None]
+        return {'kwh': KWH, 'extra_w': EXTRA_W, 'hoje': kwh([k for k in mes if k == hoje]), 'mes': kwh(mes), 'desde': mes[0] if mes else hoje,
+                'media_w': round(sum(w) / len(w) + EXTRA_W, 1) if w else None}
+
     def salvar(self):
         try:
             tmp = ESTADO.with_suffix('.tmp')
-            tmp.write_text(json.dumps({'boot': self.boot, 'wh': self.wh, 'longo': list(self.longo)}))
+            tmp.write_text(json.dumps({'boot': self.boot, 'wh': self.wh, 'dias': self.dias, 'longo': list(self.longo)}))
             os.replace(tmp, ESTADO)
         except OSError as e:
             print('nao salvei o historico:', e, file=sys.stderr)
@@ -434,6 +471,7 @@ class Coletor:
                 gm = gpu_metrics(placa)
                 watts = num(f'{amd}/power1_input', 1e6) if amd else None
                 self.wh += (watts or 0) * dt / 3600
+                self.soma_dia(time.time(), watts or 0, dt)
                 m = {l.split(':')[0]: int(l.split()[1]) * 1024 for l in ler('/proc/meminfo').splitlines()}
                 placa_t = self.temps_placa(nct)
                 mobo = [t['c'] for t in placa_t]
@@ -457,7 +495,7 @@ class Coletor:
                     'placa': placa_t, 'nvme_c': num(f'{nv}/temp1_input', 1000) if nv else None,
                     'nvme2_c': (num(f'{nv}/temp3_input', 1000) or num(f'{nv}/temp2_input', 1000)) if nv else None,
                     'fan': {'rpm': fans, 'pwm': pw[1] if len(pw) > 1 else None},
-                    'watts': watts, 'wh': round(self.wh, 1), 'rede': rede, 'wifi': int(wifi[1]) if wifi else None, 'disco': disco, 'topo': topo,
+                    'watts': watts, 'wh': round(self.wh, 1), 'custo': self.custo(), 'rede': rede, 'wifi': int(wifi[1]) if wifi else None, 'disco': disco, 'topo': topo,
                     **{k: v for k, v in self.lento.items()},
                     'versao': VERSAO, 'atualizacao': atualizacao(), 'sistema': sistema(),
                 }
