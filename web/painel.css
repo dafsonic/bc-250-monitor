@@ -1,7 +1,7 @@
 :root{color-scheme:dark;--fundo:#0b0b0b;--q:#191919;--q2:#242424;--linha:#303030;--eixo:#474747;--t:#efefef;--t2:#a8a8a8;
---s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--ok:#0aac23;--av:#fbb315;--cr:#dc3c3d;--chip:#111;--sobre:#0b0b0b;--dica:#303030}
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#f08cc0;--ok:#0aac23;--av:#fbb315;--cr:#dc3c3d;--chip:#111;--sobre:#0b0b0b;--dica:#303030}
 :root[data-tema=claro]{color-scheme:light;--fundo:#f2f2f0;--q:#fff;--q2:#e9e9e6;--linha:#dcdcd8;--eixo:#b4b4ae;--t:#161616;--t2:#5a5a56;
---s1:#1f6fd0;--s2:#d4540f;--s3:#00806a;--s4:#3d3d3d;--ok:#0a8f1e;--av:#e09a00;--cr:#c92a2a;--chip:#fff;--sobre:#fff;--dica:#fff}
+--s1:#1f6fd0;--s2:#d4540f;--s3:#00806a;--s4:#3d3d3d;--s5:#d6409f;--ok:#0a8f1e;--av:#e09a00;--cr:#c92a2a;--chip:#fff;--sobre:#fff;--dica:#fff}
 *{box-sizing:border-box;min-width:0;margin:0}
 html{height:100%}
 body{background:var(--fundo);color:var(--t);font:16px/1.4 system-ui,"Noto Sans",sans-serif;min-height:100%;overflow-x:clip;
@@ -91,7 +91,7 @@ dialog::backdrop{background:#000a}.rola{overflow:auto;max-height:70vh;margin-top
 #fotos{display:grid;gap:12px;margin:10px 0 6px;align-items:center}#fotos[hidden]{display:none}
 #fotos svg{display:block;width:100%;border-radius:8px;background:#121212}#fotos text{text-anchor:middle;fill:#fff;font-weight:700}#fotos .m{font-weight:500;fill:#e8e8e8}
 figcaption{font-size:14px;color:var(--t2);margin-top:4px}figure[hidden]{display:none!important}
-@media(min-width:760px){#fotos{grid-template-columns:minmax(0,.62fr) minmax(0,1fr)}#fotos:has(figure[hidden]){grid-template-columns:minmax(0,560px);justify-content:center}}
+@media(min-width:760px){#fotos{grid-template-columns:minmax(0,.62fr) minmax(0,1fr)}#fotos:has(#f-f[hidden]){grid-template-columns:minmax(0,560px);justify-content:center}}
 @media(min-width:1180px){:root[data-tema=foto]:not(.tela) #c-placa{grid-column:1/-1;order:-1}:root[data-tema=foto]:not(.tela) :is(#c-gpu,#c-ar){grid-column:span 6}}
 #atalhos{display:inline-flex;gap:8px;align-self:center;margin:-8px 0}#atalhos[hidden]{display:none}#atalhos a{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 14px 4px 6px;border-radius:8px;background:var(--q2);color:var(--t);text-decoration:none;white-space:nowrap}#atalhos a:hover{filter:brightness(1.2)}#atalhos img{width:28px;height:28px;border-radius:6px}@media(max-width:759px){#topo-dir{flex-wrap:wrap}#atalhos{margin:0;min-height:44px;order:3}#atalhos a{min-height:44px}}
 /* Modo tela: tudo de uma vez em 1920x1080, para ler de longe e sem rolagem */
@@ -114,7 +114,7 @@ figcaption{font-size:14px;color:var(--t2);margin-top:4px}figure[hidden]{display:
 /* tema de fotos no monitor: a placa ganha metade da tela */
 .tela[data-tema=foto] #c-gpu{grid-column:span 5}.tela[data-tema=foto] #c-placa{grid-column:span 10}.tela[data-tema=foto] #c-ar{grid-column:span 5}
 .tela[data-tema=foto] .hero{font-size:84px}.tela[data-tema=foto] .num{font-size:42px}.tela[data-tema=foto] .par{display:block}.tela[data-tema=foto] .par dl{margin-top:6px}
-.tela #fotos{flex:1;min-height:0;margin:6px 0 0;gap:14px;grid-template-columns:33vh minmax(0,1fr)}.tela #fotos:has(figure[hidden]){grid-template-columns:33vh}.tela #fotos[hidden]{display:none}.tela #fotos figure{height:100%;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.tela #fotos{flex:1;min-height:0;margin:6px 0 0;gap:14px;grid-template-columns:33vh minmax(0,1fr)}.tela #fotos:has(#f-f[hidden]){grid-template-columns:33vh}.tela #fotos[hidden]{display:none}.tela #fotos figure{height:100%;min-height:0;display:flex;flex-direction:column;justify-content:center}
 .tela #leg-mem{margin-top:4px}
 @media(prefers-reduced-motion:no-preference){.medidor i,#fios i{transition:width .6s,height .6s}.tela .medidor i,.tela #fios i{transition:none}}
 .tela #atalhos{font-size:17px}
@@ -123,3 +123,9 @@ figcaption{font-size:14px;color:var(--t2);margin-top:4px}figure[hidden]{display:
 #custo{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:6px 12px;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--q2)}#custo[hidden]{display:none}#custo dt{font-size:13px}#custo dd{margin:0;text-align:left;font-weight:600;font-size:16px}
 @media(max-width:480px){#custo{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tela #custo{margin:4px 0 0;padding-top:4px;gap:0 12px}.tela #custo dt{font-size:13px;line-height:1.2}.tela #custo dd{font-size:16px;line-height:1.25}.tela #c-ar:has(#custo:not([hidden])) .tt{padding:0}
+/* reguladores de tensao (VRM) */
+#vrm th:first-child,#vrm td:first-child{width:auto;max-width:none}#vrm td{white-space:nowrap;padding:3px 0 3px 8px}#vrm td:first-child{padding-left:0}#vrm .ic{margin-right:.3em}
+@media(max-width:400px){#vrm table{font-size:14px}#vrm td{padding-left:4px}}
+.tela #vrm table{font-size:16px}.tela #vrm td{padding-top:1px;padding-bottom:1px}
+@media(min-width:760px) and (max-width:1439px){:root:not(.tela) .par{gap:12px}:root:not(.tela) .hero{font-size:60px;min-width:2.2em}}
+[hidden]{display:none!important}

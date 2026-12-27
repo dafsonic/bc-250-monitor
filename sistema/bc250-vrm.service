@@ -1,0 +1,16 @@
+[Unit]
+Description=BC-250: leitura dos reguladores de tensao (driver bc250_vrm, so leitura)
+After=multi-user.target bc250-ventoinha.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+StateDirectory=bc250-vrm
+ExecStart=/usr/local/lib/bc250-painel/vrm/carregar.sh
+ExecStop=/usr/bin/modprobe -r bc250_vrm
+ProtectHome=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

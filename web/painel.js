@@ -21,6 +21,10 @@ function problemas(d) {
   const p = [], add = (k, t) => p.push([k, t]), g = d.gpu, m = d.mem;
   const temp = (nome, v, av, cr) => { const k = nivel(v, av, cr); if (k == 'av' || k == 'cr') add(k, `${nome} a ${n(v)} °C`); };
   temp('GPU', g.temp, 75, 85); temp('Processador', d.cpu.temp, 80, 90); temp(`Memória ${m.quente}`, m.max, 80, 88); temp('NVMe', d.nvme_c, 65, 75);
+  if (d.vrm?.ok) {
+    temp('VRM da GPU', d.vrm.gpu.c, 90, 105); temp('VRM do processador', d.vrm.cpu.c, 90, 105);
+    if (d.vrm.vin < 11.4 || d.vrm.vin > 12.6) add('av', `Entrada de 12 V em ${n(d.vrm.vin, 2)} V`);
+  } else if (d.vrm) add('av', 'Reguladores (VRM) sem leitura');
   if (!m.ok) add('av', `Memórias sem leitura (${m.motivo})`);
   if (!d.fan.rpm.length) add('cr', 'Ventoinha parada'); else if (d.fan.rpm[0] < 1000) add('cr', `Ventoinha a ${n(d.fan.rpm[0])} RPM`);
   if (d.vent?.protecao) add('av', 'Ventoinha no máximo por proteção');
@@ -51,6 +55,13 @@ function placa(d) {
     o += `<g><title>${k}: ${v == null ? 'sem leitura' : v + ' °C'}</title><rect x="${x - 40}" y="${y - 40}" width="80" height="80" rx="7" fill="${v == null ? 'var(--q)' : `color-mix(in srgb,${c} 34%,var(--chip))`}" stroke="${c}" stroke-width="2.5"/>`
       + `<text x="${x}" y="${y + 11}" font-size="34">${v == null ? '–' : v + '°'}</text><text class="m" x="${x}" y="${y + 31}" font-size="14" style="fill:var(--t)">${k}</text></g>`;
   });
+  if (d.vrm) for (const [q, nm, y] of [['gpu', 'GPU', 171], ['cpu', 'CPU', 286]]) {      // na placa real: ao lado do chip, 4 fases da GPU e 2 do processador
+    const v = d.vrm[q]?.c, c = VAR[nivel(v, 90, 105)];
+    o += `<g><title>VRM ${nm}: ${v == null ? 'sem leitura' : n(v) + ' °C'}</title><rect x="152" y="${y - 46}" width="76" height="92" rx="7" fill="${v == null ? 'var(--q)' : `color-mix(in srgb,${c} 34%,var(--chip))`}" stroke="${c}" stroke-width="2.5"/>`
+      + `<text x="190" y="${y + 8}" font-size="32">${v == null ? '–' : n(v) + '°'}</text><text class="m" x="190" y="${y + 30}" font-size="14" style="fill:var(--t)">VRM ${nm}</text></g>`;
+  }
+  $('#mem-t').textContent = tema == 'foto' ? 'Temperaturas na placa' : d.vrm ? 'Memórias e reguladores' : 'Memórias'; $('#leg-vrm').hidden = !d.vrm;
+  $('#placa').setAttribute('viewBox', d.vrm ? '140 -4 570 432' : '228 -4 482 432');
   if (tema == 'foto') fotos(d); else $('#placa').innerHTML = o;
   $('#mem-res').textContent = m.ok ? `Mais quente ${m.quente}, ${m.max} °C. Média ${n(m.media)} °C.` : `Sem leitura: ${m.motivo}`;
 }
@@ -75,7 +86,10 @@ function fotos(d) {
   const caixa = (x, y, w, tit, v, k, linhas = []) => `<rect x="${x}" y="${y}" width="${w}" height="${linhas.length ? 124 + linhas.length * 36 : 116}" rx="12" fill="#000b" stroke="${VAR[k]}" stroke-width="5"/><text class="m" x="${x + w / 2}" y="${y + 34}" font-size="28">${tit}</text><text x="${x + w / 2}" y="${y + 92}" font-size="60">${v}</text>`
     + linhas.map((l, i) => `<text class="m" x="${x + w / 2}" y="${y + 132 + i * 36}" font-size="29">${l}</text>`).join('');
   const gr = v => v == null ? '–' : n(v) + '°';
-  $('#f-frente g').innerHTML = DEF + brilho(1073, 380, 330, g.temp) + brilho(242, 71, 190, d.nvme_c) + brilho(654, 585, 150, pior)
+  const V = d.vrm, vr = !V ? '' : [['gpu', 'VRM da GPU', 310, 190], ['cpu', 'VRM do processador', 505, 392]].map(([q, tit, ys, y]) => brilho(1532, ys, 130, V[q]?.c)
+    + `<circle cx="1532" cy="${ys}" r="11" fill="#fff" stroke="#000" stroke-width="4"/>` + caixa(1585, y, 300, tit, gr(V[q]?.c), nivel(V[q]?.c, 90, 105), V.ok ? [`${n(V[q].a)} A, ${n(V[q].w)} W`] : [])).join('');
+  $('#f-vrm g').innerHTML = DEF + vr; corta();
+  $('#f-frente g').innerHTML = DEF + vr + brilho(1073, 380, 330, g.temp) + brilho(242, 71, 190, d.nvme_c) + brilho(654, 585, 150, pior)
     + caixa(948, 262, 250, 'GPU', gr(g.temp), nivel(g.temp, 75, 85), [`Processador ${gr(d.cpu.temp)}`, `SoC ${gr(g.soc)}  L3 ${gr(g.l3)}`])
     + caixa(152, 16, 180, 'NVMe', gr(d.nvme_c), nivel(d.nvme_c, 65, 75))
     + `<circle cx="654" cy="585" r="11" fill="#fff" stroke="#000" stroke-width="4"/>` + caixa(464, 606, 380, 'Sensores da placa', p.map(gr).join('  ') || '–', nivel(pior, 75, 90))
@@ -91,14 +105,18 @@ function vista(t, guarda) {
   $('meta[name=theme-color]').content = tema == 'claro' ? '#f2f2f0' : '#0b0b0b';
   const f = tema == 'foto'; $('#fotos').hidden = !f; $('#placa').style.display = f ? 'none' : '';
   $('#mem-t').textContent = f ? 'Temperaturas na placa' : 'Memórias';
-  if (f) for (const q of ['verso', 'frente']) { const i = $(`#f-${q} image`); if (!i.getAttribute('href')) i.setAttribute('href', q + '.jpg'); }
+  if (f) for (const [q, a] of [['verso', 'verso'], ['frente', 'frente'], ['vrm', 'frente']]) { const i = $(`#f-${q} image`); if (!i.getAttribute('href')) i.setAttribute('href', a + '.jpg'); }
   if (ult) { placa(ult); desenha(); }
 }
 // no celular, aproxima a parte da frente que tem sensores
-const estreita = matchMedia('(max-width:759px)'), corta = () => $('#f-frente').setAttribute('viewBox', !TELA && estreita.matches ? '110 0 1130 800' : '0 0 1900 878');
-estreita.addEventListener('change', corta); corta();
+const estreita = matchMedia('(max-width:759px)'), corta = () => {
+  const p = !TELA && estreita.matches; $('#f-frente').setAttribute('viewBox', p ? '110 0 1130 800' : '0 0 1900 878');
+  $('#f-v').hidden = !p || !ult?.vrm || $('#f-f').hidden;      // os reguladores ficam fora desse recorte: ganham um so deles
+  $('#f-leg').textContent = `Frente: chip, NVMe${ult?.vrm && !p ? ', reguladores (VRM)' : ''} e sensores da placa`;
+};
+estreita.addEventListener('change', corta);
 // sem a foto da frente (ela nao vem no projeto), mostra so o verso
-$('#f-frente image').addEventListener('error', () => { $('#f-f').hidden = true; });
+$('#f-frente image').addEventListener('error', () => { $('#f-f').hidden = $('#f-v').hidden = true; });
 document.querySelectorAll('[data-tema-bt]').forEach(b => b.addEventListener('click', () => vista(b.dataset.temaBt, true)));
 
 /* ---------- blocos ---------- */
@@ -116,6 +134,11 @@ function blocos(d) {
     const a = c.fios[2 * i], b = c.fios[2 * i + 1];   // fios irmaos: 0 e 1, 2 e 3...
     return `<div title="Núcleo ${i + 1}: ${n(a)}% e ${n(b)}%"><span><b><i style="height:${a}%"></i></b><b><i style="height:${b}%"></i></b></span>${c.nucleos_c?.[i] != null ? n(c.nucleos_c[i]) + '°' : i + 1}</div>`;
   }).join('');
+  const V = d.vrm; $('#vrm').hidden = !V;
+  if (V) {
+    $('#vrm-in').textContent = V.ok ? `entrada de ${n(V.vin, 2)} V` : 'sem leitura';
+    $('#vrm tbody').innerHTML = [['GPU', V.gpu], ['Processador', V.cpu]].map(([a, x]) => `<tr><td>${a}<td>${x ? IC[nivel(x.c, 90, 105)] + n(x.c) + ' °C' : '–'}<td>${x ? n(x.v, 3) + ' V' : '–'}<td>${x ? n(x.a, 1) + ' A' : '–'}<td>${x ? n(x.w, 1) + ' W' : '–'}</tr>`).join('');
+  }
   $('#watts').textContent = n(d.watts);
   $('#wh').textContent = d.wh >= 1000 ? `${n(d.wh / 1000, 2)} kWh desde que ligou` : `${n(d.wh)} Wh desde que ligou`;
   const k = d.custo, rs = v => 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -127,7 +150,7 @@ function blocos(d) {
   }
   $('#rpm').textContent = d.fan.rpm.length ? n(d.fan.rpm[0]) : '0';
   vent(d);
-  const T = [['GPU', g.temp, 75, 85], ['Processador', c.temp, 80, 90], ['Memória pior', d.mem.max, 80, 88], ['SoC', g.soc, 80, 90], ['Cache L3', g.l3, 80, 90], ['NVMe', d.nvme_c, 65, 75], ...(d.nvme2_c != null ? [['NVMe 2', d.nvme2_c, 65, 75]] : []), ...(d.placa || []).map(x => [x.nome, x.c, 75, 90])];
+  const T = [['GPU', g.temp, 75, 85], ['Processador', c.temp, 80, 90], ['Memória pior', d.mem.max, 80, 88], ...(d.vrm ? [['VRM da GPU', d.vrm.gpu?.c, 90, 105], ['VRM da CPU', d.vrm.cpu?.c, 90, 105]] : []), ['SoC', g.soc, 80, 90], ['Cache L3', g.l3, 80, 90], ['NVMe', d.nvme_c, 65, 75], ...(d.nvme2_c != null ? [['NVMe 2', d.nvme2_c, 65, 75]] : []), ...(d.placa || []).map(x => [x.nome, x.c, 75, 90])];
   $('#temps').innerHTML = T.map(([a, v, av, cr]) => `<div class="tt" title="Limite ${cr} °C"><span>${esc(a)}</span>${barra(v == null ? 0 : v / cr * 100, VAR[nivel(v, av, cr)])}<b>${v == null ? '–' : n(v) + ' °C'}</b></div>`).join('');
 
   const nome = {ok: 'ativo', parado: 'desligado', falha: 'falhou', mudando: 'mudando…', ausente: 'não instalado'}, ic = {ok: 'ok', falha: 'cr', mudando: 'av'};
@@ -151,7 +174,7 @@ function blocos(d) {
     ['Desde que ligou', tot.map(([k, v]) => `${byt(v.rx)} ↓ ${byt(v.tx)} ↑`).join(' ') || '–'],
     ['Tailscale', d.ts?.estado == 'Running' ? `${d.ts.online} de ${d.ts.total} aparelhos` : 'desconectado']]);
   if (d.partidas) $('#partidas-t').hidden = !d.partidas.length;
-  if (d.partidas) $('#partidas').innerHTML = d.partidas.slice(0, TELA ? 2 : 4).map(x => `<li title="${esc(x.texto)}"><span>${esc(x.quando.slice(8, 10) + '/' + x.quando.slice(5, 7) + ' ' + x.quando.slice(11, 16))}</span><span>${IC[x.ok ? (x.nucleos == 40 ? 'ok' : 'av') : 'av']}${x.ok ? x.nucleos + ' núcleos' : 'tentativa reprovada'}</span></li>`).join('') || '<li class="nota">Sem registro</li>';
+  if (d.partidas) $('#partidas').innerHTML = d.partidas.slice(0, TELA ? 1 : 4).map(x => `<li title="${esc(x.texto)}"><span>${esc(x.quando.slice(8, 10) + '/' + x.quando.slice(5, 7) + ' ' + x.quando.slice(11, 16))}</span><span>${IC[x.ok ? (x.nucleos == 40 ? 'ok' : 'av') : 'av']}${x.ok ? x.nucleos + ' núcleos' : 'tentativa reprovada'}</span></li>`).join('') || '<li class="nota">Sem registro</li>';
 }
 
 /* ---------- ventoinha ---------- */
@@ -257,7 +280,7 @@ $('#fecha-pac').addEventListener('click', () => $('#pac').close());
 let curto = [], longo = [], ult = null, per = TELA ? 3600 : 600, foco = null;
 try { per = TELA ? per : +localStorage.per || per; } catch {}
 const G = [
-  {id: 'g-temp', t: 'Temperaturas', f: v => n(v) + ' °C', eixo: v => n(v) + '°', min: 20, s: [[1, 'GPU', 1], [3, 'Memória pior', 2], [2, 'Processador', 3], [4, 'NVMe', 4]]},
+  {id: 'g-temp', t: 'Temperaturas', f: v => n(v) + ' °C', eixo: v => n(v) + '°', min: 20, s: [[1, 'GPU', 1], [3, 'Memória pior', 2], [2, 'Processador', 3], [4, 'NVMe', 4], [15, 'VRM pior', 5]]},
   {id: 'g-uso', t: 'Processamento', f: v => n(v) + '%', max: 100, s: [[7, 'GPU', 1], [9, 'RAM', 2], [8, 'Processador', 3]]},
   {id: 'g-watts', t: 'Consumo do chip', f: v => n(v) + ' W', s: [[6, 'Consumo', 1]], area: 1},
   {id: 'g-rede', t: 'Rede', f: v => byt(v) + '/s', b: 1, s: [[11, 'Baixando', 1], [12, 'Enviando', 2]]},
@@ -272,7 +295,7 @@ function dados() {
   d = d.filter(x => x[0] >= ini);
   const passo = Math.max(longa ? 120 : 2, per / 360), r = [];
   let bal = [], k = null;
-  const fecha = () => { if (bal.length) r.push([bal.at(-1)[0], ...Array.from({length: 14}, (_, i) => { const v = bal.map(x => x[i + 1]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b) / v.length : null; })]); bal = []; };
+  const fecha = () => { if (bal.length) r.push([bal.at(-1)[0], ...Array.from({length: 15}, (_, i) => { const v = bal.map(x => x[i + 1]).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b) / v.length : null; })]); bal = []; };
   for (const x of d) { const q = Math.floor(x[0] / passo); if (q !== k) { fecha(); k = q; } bal.push(x); }
   fecha();
   return {d: r, ini, fim, passo: Math.max(passo, longa ? 60 : 2)};

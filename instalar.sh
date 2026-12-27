@@ -1,10 +1,12 @@
 #!/bin/bash
-# sudo ./instalar.sh [instalar|tela|desfazer]    Antes, sem sudo: memorias/preparar.sh e ventoinha/compilar.sh
+# sudo ./instalar.sh [instalar|tela|vrm|desfazer]    Antes, sem sudo: memorias/preparar.sh, ventoinha/compilar.sh e vrm/preparar.sh
 set -euo pipefail; export LC_ALL=C; [ "$(id -u)" = 0 ] || { echo 'use sudo'; exit 1; }
 O=$(cd "$(dirname "$0")" && pwd); D=/usr/local/lib/bc250-painel; G=cyan-skillfish-governor-smu
 U="bc250-memorias bc250-ventoinha bc250-painel bc250-tela"; A="bc250-atualizar.timer bc250-atualizar.path bc250-sistema.path"
 case ${1:-instalar} in
 desfazer)
+ systemctl disable --now bc250-vrm 2>/dev/null || true; rm -f /etc/systemd/system/bc250-vrm.service /etc/modprobe.d/bc250-vrm.conf; rm -rf /var/lib/bc250-vrm
+ if [ -d /usr/src/bc250-vrm-1.1.0 ]; then dkms remove bc250-vrm/1.1.0 --all || true; rm -rf /usr/src/bc250-vrm-1.1.0; fi
  systemctl disable --now $U $A 2>/dev/null || true; rm -f /etc/systemd/system/bc250-atualizar.* /etc/systemd/system/bc250-sistema.*
  for u in $U; do rm -f /etc/systemd/system/$u.service; done; systemctl daemon-reload
  while n=$(ufw status numbered | sed -n 's/^\[ *\([0-9]*\)\].*Painel BC-250.*/\1/p' | tail -1); [ -n "$n" ]; do ufw --force delete "$n"; done
@@ -36,6 +38,17 @@ instalar)
  systemctl try-restart bc250-tela || true
  for u in $G bc250-memorias bc250-ventoinha bc250-painel; do echo "$u: $(systemctl is-active $u || true)"; done
  echo 'Pronto: http://IP-DA-PLACA:8090    Tela cheia no monitor (opcional): sudo ./instalar.sh tela' ;;
+vrm)
+ O=$O/vrm; [ -d $O/fonte ] || { echo 'rode antes, sem sudo: vrm/preparar.sh'; exit 1; }
+ [ "$(cat /sys/class/dmi/id/board_name)" = 'AMD BC-250' ] || { echo 'esta placa nao e uma BC-250'; exit 1; }
+ [ -d $D ] || { echo 'rode antes: sudo ./instalar.sh'; exit 1; }
+ command -v dkms >/dev/null || { echo 'falta o pacote dkms'; exit 1; }
+ # so o nosso servico carrega o driver, e so depois da partida: se der errado, a placa liga normalmente
+ echo 'blacklist bc250_vrm' > /etc/modprobe.d/bc250-vrm.conf
+ S=/usr/src/bc250-vrm-1.1.0; if dkms status bc250-vrm/1.1.0 | grep -q .; then dkms remove bc250-vrm/1.1.0 --all; fi; rm -rf $S; install -d -m755 $S; install -m644 $O/fonte/* $S/
+ dkms add bc250-vrm/1.1.0; dkms install bc250-vrm/1.1.0 -k "$(uname -r)"
+ install -d -m755 $D/vrm; install -m755 $O/carregar.sh $D/vrm/; install -m644 $O/../sistema/bc250-vrm.service /etc/systemd/system/; systemctl daemon-reload
+ systemctl enable bc250-vrm; systemctl restart bc250-vrm; journalctl -u bc250-vrm -n 2 -o cat --no-pager ;;
 tela)
  for x in /usr/bin/cage /usr/lib/qt6/bin/qml; do [ -x $x ] || { echo "falta $x (pacotes cage, qt6-declarative e qt6-webengine)"; exit 1; }; done
  [ -e /etc/systemd/system/bc250-tela.service ] || { echo 'rode antes: sudo ./instalar.sh'; exit 1; }

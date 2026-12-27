@@ -25,6 +25,8 @@ Siga a seção "Instalar à mão" do `README.md`, um passo por vez, conferindo o
 
 - Expor a porta 8090 à internet ou usar Tailscale Funnel.
 - Mudar BIOS, tensão ou relógio.
+- Usar `i2cset` ou qualquer escrita na porta I2C "nct6687 SMBus master 0": ela chega ao controlador de tensão.
+- Rodar `sudo ./instalar.sh vrm` pela primeira vez sem avisar que é bom ter alguém perto da placa.
 - Baixar o mínimo de 50% da ventoinha ou os limites de proteção.
 - Reiniciar `bc250-memorias` à força depois de uma leitura interrompida. O certo é reiniciar a placa.
 - Rodar dois programas que leem as memórias pelo SMU ao mesmo tempo.

@@ -1,5 +1,12 @@
 # Versões
 
+## 1.8.0 (27/12/2026)
+
+- **Reguladores de tensão (VRM):** temperatura, tensão, corrente e potência dos reguladores da GPU e do processador, e a entrada de 12 V. Aparecem numa tabela, no desenho da placa, no gráfico e em cima da foto da frente. Sem fio e sem solda.
+- É opcional e usa o driver [Hexxeh/bc250-vrm-dkms](https://github.com/Hexxeh/bc250-vrm-dkms). **Quem atualiza pelo botão do painel precisa rodar uma vez, no terminal:** instale o pacote `dkms`, baixe esta versão, rode `vrm/preparar.sh` e `sudo ./instalar.sh vrm`. Leia antes a parte "Reguladores de tensão" do README.
+- Avisos no alto do painel quando um regulador esquentar ou a entrada de 12 V sair do normal.
+- **Correção:** o README dizia que não dava para medir os VRMs. Dá, desde a versão 1.1.0 desse driver.
+
 ## 1.7.0 (27/12/2026)
 
 - **Custo da energia:** o painel mostra o consumo estimado na tomada, quanto já foi gasto hoje e no mês, e quanto daria em 30 dias no ritmo das últimas 24 horas. É opcional: só aparece depois de informar o preço do kWh em `/etc/bc250-painel.conf` (veja o README).

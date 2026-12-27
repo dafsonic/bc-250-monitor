@@ -58,6 +58,7 @@ SERVICOS = [
     ('bc250-nucleos.service', 'Núcleos da GPU', 'libera 40 no boot e confere'),
     ('cyan-skillfish-governor-smu.service', 'Governor da GPU', '1000 a 1500 MHz'),
     ('bc250-memorias.service', 'Leitor das memórias', '8 chips GDDR6'),
+    ('bc250-vrm.service', 'Leitor dos VRMs', 'reguladores de tensão'),
     ('bc250-ventoinha.service', 'Controle da ventoinha', 'automático ou manual'),
     ('bc250-ia.service', 'Servidor de IA', 'Qwen, só dentro da placa'),
     ('bc250-painel.service', 'Este painel', ''),
@@ -173,6 +174,42 @@ def memorias():
         return {'ok': True, 'chips': v, 'max': max(v), 'media': round(sum(v) / 8, 1), 'quente': CHIPS[v.index(max(v))]}
     except ValueError:
         return vazio
+
+
+class Vrm:
+    """Reguladores de tensao, pelo driver bc250_vrm (opcional). So leitura; volts x amperes da a potencia."""
+    CAMPOS = (('gpu', 'c', 'temp2'), ('gpu', 'v', 'in2'), ('gpu', 'a', 'curr2'), ('cpu', 'c', 'temp1'), ('cpu', 'v', 'in1'), ('cpu', 'a', 'curr1'))
+
+    def __init__(self):
+        self.bom, self.quando, self.falhas, self.pausa = None, 0, 0, 0
+
+    def ler(self):
+        agora, d = time.monotonic(), hwmon('bc250_vrm')
+        if not d:
+            self.bom = None
+            return None
+        if agora >= self.pausa:
+            r = {'ok': True, 'gpu': {}, 'cpu': {}, 'vin': num(d + '/in0_input', 1000, 2)}
+            certo = r['vin'] is not None
+            for quem, o, arq in self.CAMPOS:
+                v = num(f'{d}/{arq}_input', 1000, 3) if certo else None
+                if v is None:                         # para na primeira falha, para nao insistir com o chip
+                    certo = False
+                    break
+                r[quem][o] = max(0.0, v)
+            if certo and 5 < r['vin'] < 20 and all(0 < r[q]['c'] < 150 for q in ('gpu', 'cpu')):
+                for q in ('gpu', 'cpu'):
+                    r[q]['w'] = round(r[q]['v'] * r[q]['a'], 1)
+                self.bom, self.quando, self.falhas = r, agora, 0
+                return r
+            self.falhas += 1
+            if self.falhas >= 3:
+                self.pausa, self.falhas = agora + 60, 0
+        # uma leitura perdida nao faz o numero piscar: vale a ultima por ate 6 s
+        return self.bom if self.bom and agora - self.quando < 6 else {'ok': False}
+
+
+VRM = Vrm()
 
 
 def rodar(*cmd, t=4):
@@ -306,7 +343,7 @@ def ventoinha(pedido=None):
 
 
 class Coletor:
-    CURVAS = ('gpu_c', 'cpu_c', 'mem_c', 'nvme_c', 'mobo_c', 'watts', 'gpu_uso', 'cpu_uso', 'ram', 'rpm', 'desce', 'sobe', 'le', 'grava')
+    CURVAS = ('gpu_c', 'cpu_c', 'mem_c', 'nvme_c', 'mobo_c', 'watts', 'gpu_uso', 'cpu_uso', 'ram', 'rpm', 'desce', 'sobe', 'le', 'grava', 'vrm_c')
 
     def __init__(self):
         self.atual = {}
@@ -321,7 +358,8 @@ class Coletor:
         try:
             h = json.loads(ESTADO.read_text())
             limite = time.time() - 86400
-            self.longo.extend([x for x in h['longo'] if x[0] > limite and len(x) == len(self.CURVAS) + 1])
+            n = len(self.CURVAS) + 1                      # versao anterior: faltam as curvas novas, no fim da linha
+            self.longo.extend([x + [None] * (n - len(x)) for x in h['longo'] if x[0] > limite and 15 <= len(x) <= n])
             if isinstance(h.get('dias'), dict):
                 self.dias = {k: [float(v[0]), float(v[1])] for k, v in h['dias'].items()}
             else:                                         # versao anterior: aproveita as ultimas 24 h
@@ -475,7 +513,7 @@ class Coletor:
                 m = {l.split(':')[0]: int(l.split()[1]) * 1024 for l in ler('/proc/meminfo').splitlines()}
                 placa_t = self.temps_placa(nct)
                 mobo = [t['c'] for t in placa_t]
-                mem = memorias()
+                mem, vrm = memorias(), VRM.ler()
                 fans = [r for r in (num(f, 1, 0) for f in sorted(glob.glob(f'{nct}/fan*_input'))) if r] if nct else []
                 pw = [num(f, 1, 0) for f in sorted(glob.glob(f'{nct}/pwm[0-9]'))] if nct else []
                 wifi = re.search(r'^\s*\w+: \d+\s+\S+\s+(-?\d+)', ler('/proc/net/wireless') or '', re.M)
@@ -490,7 +528,7 @@ class Coletor:
                     'cpu': {'temp': num(f'{k10}/temp1_input', 1000) if k10 else None, 'uso': usos[0], 'fios': usos[1:],
                             'mhz': [round(int(ler(f) or 0) / 1000) for f in sorted(glob.glob('/sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq'), key=lambda x: int(re.search(r'cpu(\d+)/', x)[1]))],
                             'nucleos_c': gm.get('nucleos_c'), 'carga': [float(x) for x in ler('/proc/loadavg').split()[:3]]},
-                    'mem': {**mem, 'nomes': CHIPS},
+                    'mem': {**mem, 'nomes': CHIPS}, 'vrm': vrm,
                     'ram': {'total': m['MemTotal'], 'livre': m['MemAvailable'], 'cache': m['Cached'], 'swap': m['SwapTotal'] - m['SwapFree'], 'swap_total': m['SwapTotal']},
                     'placa': placa_t, 'nvme_c': num(f'{nv}/temp1_input', 1000) if nv else None,
                     'nvme2_c': (num(f'{nv}/temp3_input', 1000) or num(f'{nv}/temp2_input', 1000)) if nv else None,
@@ -503,7 +541,8 @@ class Coletor:
                     agora['ia'] = {k: v for k, v in agora['ia'].items() if k[0] != '_'}
                 linha = [agora['t'], gm.get('temp'), agora['cpu']['temp'], mem.get('max'), agora['nvme_c'], max(mobo) if mobo else None, watts,
                          gm.get('uso'), usos[0], round(100 * (1 - m['MemAvailable'] / m['MemTotal']), 1), fans[0] if fans else None,
-                         sum(v['desce'] for v in fisicas), sum(v['sobe'] for v in fisicas), sum(v['le'] for v in disco.values()), sum(v['grava'] for v in disco.values())]
+                         sum(v['desce'] for v in fisicas), sum(v['sobe'] for v in fisicas), sum(v['le'] for v in disco.values()), sum(v['grava'] for v in disco.values()),
+                         max(vrm['gpu']['c'], vrm['cpu']['c']) if vrm and vrm['ok'] else None]
                 self.curto.append(linha)
                 self.minuto.append(linha)
                 if linha[0] - self.minuto[0][0] >= 60:

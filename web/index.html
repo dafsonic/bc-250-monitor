@@ -22,6 +22,8 @@
     <div class="par"><p class="hero"><span id="gpu-uso">–</span><small>%</small></p>
       <dl id="gpu-dl"></dl></div>
     <div class="medidor" id="gpu-med"><i></i></div>
+    <div id="vrm" hidden><h2 class="sub">Reguladores (VRM) <span id="vrm-in"></span></h2>
+      <table><thead><tr><th>Alimenta<th>Temp.<th>Tensão<th>Corrente<th>Potência</tr></thead><tbody></tbody></table></div>
     <h2 class="sub">Processador <span id="cpu-res"></span></h2>
     <div id="fios" role="img" aria-label="Uso de cada fio do processador"></div>
   </section>
@@ -30,10 +32,11 @@
     <div class="tit"><h2 id="mem-t">Memórias</h2><p id="mem-res"></p></div>
     <div id="fotos" hidden>
       <figure><svg id="f-verso" viewBox="296 2 370 422" role="img" aria-label="Foto do verso da placa com a temperatura de cada memória no lugar"><image href="" x="296" y="2" width="370" height="422"/><g></g></svg><figcaption>Verso: memórias</figcaption></figure>
-      <figure id="f-f"><svg id="f-frente" viewBox="0 0 1900 878" role="img" aria-label="Foto da frente da placa com as temperaturas do chip, do NVMe e da placa no lugar"><image href="" width="1900" height="878"/><g></g></svg><figcaption>Frente: chip, NVMe e sensores da placa</figcaption></figure>
+      <figure id="f-f"><svg id="f-frente" viewBox="0 0 1900 878" role="img" aria-label="Foto da frente da placa com as temperaturas do chip, do NVMe e da placa no lugar"><image href="" width="1900" height="878"/><g></g></svg><figcaption><span id="f-leg">Frente: chip, NVMe e sensores da placa</span></figcaption></figure>
+      <figure id="f-v" hidden><svg id="f-vrm" viewBox="1395 165 500 420" role="img" aria-label="Foto dos reguladores de tensão com a temperatura no lugar"><image href="" width="1900" height="878"/><g></g></svg><figcaption>Frente: reguladores (VRM)</figcaption></figure>
     </div>
     <svg id="placa" viewBox="228 -4 482 432" role="img" aria-label="Temperatura das oito memórias na posição real, vista de trás da placa"></svg>
-    <ul class="legenda" id="leg-mem"><li><i class="k ok"></i>até 69 °C</li><li><i class="k av"></i>70 a 79 °C</li><li><i class="k cr"></i>80 °C ou mais</li></ul>
+    <ul class="legenda" id="leg-mem"><li><i class="k ok"></i>até 69 °C</li><li><i class="k av"></i>70 a 79 °C</li><li><i class="k cr"></i>80 °C ou mais</li><li id="leg-vrm" hidden>VRM: amarelo em 90 °C, vermelho em 105 °C</li></ul>
   </section>
 
   <section id="c-ar" class="q">
