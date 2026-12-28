@@ -23,6 +23,7 @@ from pathlib import Path
 
 PORTA = int(os.environ.get('PAINEL_PORTA', 8090))
 PASSO = 2.0
+SALVA = float(os.environ.get('PAINEL_SALVA', 300))   # segundos entre gravacoes do historico no disco
 WEB = Path(os.environ.get('PAINEL_WEB', Path(__file__).resolve().parent.parent / 'web'))
 ESTADO = Path(os.environ.get('STATE_DIRECTORY', '/tmp')) / 'historico.json'
 VENT = '/run/bc250-ventoinha/ctl'
@@ -374,6 +375,7 @@ class Coletor:
         self.minuto = []
         self.lento = {}
         self.wh = 0.0
+        self.trava = threading.Lock()
         self.dias = {}                                # 'AAAA-MM-DD': [Wh do chip, segundos ligada]
         self.boot = ler('/proc/sys/kernel/random/boot_id')
         try:
@@ -413,15 +415,19 @@ class Coletor:
 
     def salvar(self):
         try:
-            tmp = ESTADO.with_suffix('.tmp')
-            tmp.write_text(json.dumps({'boot': self.boot, 'wh': self.wh, 'dias': self.dias, 'longo': list(self.longo)}))
-            os.replace(tmp, ESTADO)
-        except OSError as e:
+            with self.trava:                          # o laco lento e o fim do programa podem salvar ao mesmo tempo
+                tmp = ESTADO.with_suffix('.tmp')
+                with open(tmp, 'w') as f:
+                    f.write(json.dumps({'boot': self.boot, 'wh': self.wh, 'dias': dict(self.dias), 'longo': list(self.longo)}))
+                    f.flush()
+                    os.fsync(f.fileno())              # se faltar luz, fica o arquivo velho ou o novo, nunca um pela metade
+                os.replace(tmp, ESTADO)
+        except (OSError, RuntimeError) as e:
             print('nao salvei o historico:', e, file=sys.stderr)
 
     # ---- partes lentas, em outra linha de execucao, para nunca atrasar os sensores
     def laco_lento(self):
-        n = 0
+        n, salvo = 0, time.monotonic()
         while True:
             novo = {}
             try:
@@ -438,6 +444,9 @@ class Coletor:
                 print('laco lento:', repr(e), file=sys.stderr)
             self.lento = {**self.lento, **novo}
             n += 1
+            if time.monotonic() - salvo >= SALVA:         # nao depender so do desligamento: pode faltar luz
+                self.salvar()
+                salvo = time.monotonic()
             time.sleep(5)
 
     @staticmethod

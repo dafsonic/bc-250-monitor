@@ -1,5 +1,9 @@
 # Versões
 
+## 1.9.1 (28/12/2026)
+
+- **Correção:** o histórico dos gráficos e o custo da energia só eram gravados quando a placa desligava direito, e uma queda de energia apagava tudo desde o último desligamento. Agora são gravados a cada 5 minutos.
+
 ## 1.9.0 (27/12/2026)
 
 - **Saúde do NVMe:** desgaste, horas de uso, erros e desligamentos sem aviso, lidos de hora em hora. O painel avisa se o disco começar a falhar. Precisa do pacote `smartmontools`; sem ele, nada muda.
